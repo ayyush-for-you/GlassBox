@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -41,6 +42,10 @@ app.add_middleware(
         "X-Glassbox-Warning-Count",
         "X-Glassbox-Removed-Spans",
         "X-Glassbox-Note",
+        "X-Page-Number",
+        "X-Page-Width",
+        "X-Page-Height",
+        "X-Page-Rotation",
     ],
 )
 
@@ -63,11 +68,29 @@ async def read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
-def _safe_header_filename(name: str) -> str:
-    """Strip path separators and unsafe characters for Content-Disposition."""
-    base = Path(name or "cleaned.pdf").name
-    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", base).strip("._")
-    return cleaned or "cleaned.pdf"
+def _ascii_header_value(value: str) -> str:
+    """Ensure an HTTP header value contains only safe printable ASCII characters."""
+    return value.encode("ascii", errors="replace").decode("ascii").replace("\r", " ").replace("\n", " ")
+
+
+def _safe_ascii_filename(name: str) -> str:
+    """Build a pure-ASCII fallback filename for Content-Disposition."""
+    base = Path(name or "cleaned_document.pdf").name
+    ext = Path(base).suffix
+    stem = base[: len(base) - len(ext)] if ext else base
+    safe_ext = re.sub(r"[^A-Za-z0-9.]+", "", ext)[:12] or ".pdf"
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")
+    if not safe_stem or safe_stem == "cleaned":
+        safe_stem = "cleaned_document"
+    return f"{safe_stem}{safe_ext}"
+
+
+def _build_content_disposition(cleaned_filename: str) -> str:
+    """Build an RFC 5987 Content-Disposition header safe for Hindi, emoji, and non-Latin names."""
+    base_name = Path(cleaned_filename or "cleaned_document.pdf").name
+    ascii_fallback = _safe_ascii_filename(base_name)
+    utf8_encoded = quote(base_name, safe="")
+    return f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{utf8_encoded}'
 
 
 @app.get("/health")
@@ -96,6 +119,43 @@ async def scan_file(file: UploadFile = File(...)) -> ScanResponse:
         await file.close()
 
 
+@app.post("/render")
+async def render_page(
+    file: UploadFile = File(...),
+    page: int = Query(1, ge=1, description="1-indexed page number to render."),
+    dpi: int = Query(130, ge=72, le=200, description="Raster DPI for the rendered PNG."),
+) -> Response:
+    """Render a single page of an uploaded PDF to PNG for overlay highlighting."""
+    filename = Path(file.filename or "upload").name
+    try:
+        data = await read_upload_limited(file, MAX_FILE_SIZE_BYTES)
+        if not data:
+            raise InvalidFileError("The uploaded file is empty.")
+        handler = get_handler(filename, file.content_type, data)
+        result = handler.render_page(data, page_number=page, dpi=dpi)
+    except FileTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=exc.message) from exc
+    except UnsupportedFileTypeError as exc:
+        raise HTTPException(status_code=415, detail=exc.message) from exc
+    except InvalidFileError as exc:
+        raise HTTPException(status_code=400, detail=exc.message) from exc
+    finally:
+        await file.close()
+
+    headers = {
+        "X-Page-Number": str(result.page),
+        "X-Page-Width": str(result.width),
+        "X-Page-Height": str(result.height),
+        "X-Page-Rotation": str(result.rotation),
+        "Cache-Control": "no-store",
+    }
+    return Response(
+        content=result.content,
+        media_type=result.media_type,
+        headers=headers,
+    )
+
+
 @app.post("/clean")
 async def clean_file(file: UploadFile = File(...)) -> Response:
     """Remove hidden/tiny/off-page spans, flatten pages to images, and strip metadata."""
@@ -115,13 +175,12 @@ async def clean_file(file: UploadFile = File(...)) -> Response:
     finally:
         await file.close()
 
-    download_name = _safe_header_filename(result.cleaned_filename)
     headers = {
-        "Content-Disposition": f'attachment; filename="{download_name}"',
+        "Content-Disposition": _build_content_disposition(result.cleaned_filename),
         "X-Glassbox-Warnings": json.dumps(result.warnings, ensure_ascii=True),
         "X-Glassbox-Warning-Count": str(len(result.warnings)),
         "X-Glassbox-Removed-Spans": str(result.removed_spans),
-        "X-Glassbox-Note": result.note,
+        "X-Glassbox-Note": _ascii_header_value(result.note),
     }
     return Response(
         content=result.content,

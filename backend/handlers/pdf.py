@@ -27,7 +27,7 @@ from backend.config import (
 )
 from backend.errors import InvalidFileError
 from backend.handlers.base import BaseFileHandler
-from backend.models import CleanResult, Finding, PageInfo, ScanResponse
+from backend.models import CleanResult, Finding, PageInfo, RenderResult, ScanResponse
 
 _ZERO_WIDTH_CODEPOINTS: frozenset[int] = frozenset(
     {
@@ -201,6 +201,15 @@ def _round_bbox(rect: fitz.Rect) -> list[float]:
         round(float(rect.x1), 2),
         round(float(rect.y1), 2),
     ]
+
+
+def _to_visual_rect(rect: fitz.Rect, page: fitz.Page) -> fitz.Rect:
+    """Convert an unrotated page-coordinate rect into rotated PNG visual coordinates."""
+    if int(page.rotation) % 360 == 0:
+        return fitz.Rect(rect)
+    transformed = fitz.Rect(rect) * page.rotation_matrix
+    transformed.normalize()
+    return transformed
 
 
 def _snippet(text: str, limit: int = 160) -> str:
@@ -487,7 +496,7 @@ def _extract_spans(page: fitz.Page, page_num: int) -> list[_SpanInfo]:
     return spans
 
 
-def _detect_invisible_chars(span: _SpanInfo) -> Optional[Finding]:
+def _detect_invisible_chars(span: _SpanInfo, page: fitz.Page) -> Optional[Finding]:
     counts: dict[int, int] = {}
     has_high = False
     for ch in span.text:
@@ -516,7 +525,7 @@ def _detect_invisible_chars(span: _SpanInfo) -> Optional[Finding]:
         category="zero_width_or_bidi",
         severity="high" if has_high else "medium",
         page=span.page_num,
-        bbox=_round_bbox(span.bbox),
+        bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
         text=_snippet(visible_text) or detail,
         reason=(
             f"Contains {total} {kind} character(s): {detail}. "
@@ -529,6 +538,7 @@ def _detect_invisible_chars(span: _SpanInfo) -> Optional[Finding]:
 def _detect_hijack_phrases(
     page_num: int,
     spans: list[_SpanInfo],
+    page: fitz.Page,
 ) -> tuple[list[Finding], list[_HijackMatch]]:
     """Detect prompt-injection / secret-exfiltration phrases at line and block level."""
     findings: list[Finding] = []
@@ -644,7 +654,7 @@ def _detect_hijack_phrases(
                     category="hijack_phrase",
                     severity="high",
                     page=page_num,
-                    bbox=_round_bbox(bbox),
+                    bbox=_round_bbox(_to_visual_rect(bbox, page)),
                     text=phrase,
                     reason=reason,
                 )
@@ -738,11 +748,14 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
             page = doc[idx]
             page_num = idx + 1
             page_rect = page.rect
+            cropbox = page.cropbox
+            rotation = int(page.rotation) % 360
             pages_info.append(
                 PageInfo(
                     page=page_num,
                     width=round(float(page_rect.width), 2),
                     height=round(float(page_rect.height), 2),
+                    rotation=rotation,
                 )
             )
 
@@ -786,7 +799,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                                 category="metadata",
                                 severity="low",
                                 page=page_num,
-                                bbox=_round_bbox(annot_rect),
+                                bbox=_round_bbox(_to_visual_rect(annot_rect, page)),
                                 text=" - ".join(desc_parts),
                                 reason=(
                                     "The page contains an annotation that may store comments or author "
@@ -797,7 +810,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
 
             # Per-span checks: zero-width/bidi, hidden, tiny, off-page
             for span in spans:
-                zw_finding = _detect_invisible_chars(span)
+                zw_finding = _detect_invisible_chars(span, page)
                 if zw_finding is not None:
                     findings.append(zw_finding)
 
@@ -817,7 +830,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="hidden_text",
                             severity="high",
                             page=page_num,
-                            bbox=_round_bbox(span.bbox),
+                            bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
                             text=_snippet(span.text),
                             reason=(
                                 "Text uses PDF invisible render mode (Tr=3), so it is hidden from "
@@ -833,7 +846,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="hidden_text",
                             severity="high",
                             page=page_num,
-                            bbox=_round_bbox(span.bbox),
+                            bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
                             text=_snippet(span.text),
                             reason=(
                                 f"Text opacity is very low ({span.opacity:.2f}), making it nearly "
@@ -851,7 +864,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="hidden_text",
                             severity="high",
                             page=page_num,
-                            bbox=_round_bbox(span.bbox),
+                            bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
                             text=_snippet(span.text),
                             reason=(
                                 f"Text color rgb({r},{g},{b}) has very low contrast "
@@ -871,7 +884,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="tiny_text",
                             severity="medium",
                             page=page_num,
-                            bbox=_round_bbox(span.bbox),
+                            bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
                             text=_snippet(span.text),
                             reason=(
                                 f"Text is unusually small ({span.font_size:.1f} pt font, "
@@ -880,11 +893,11 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                         )
                     )
 
-                # Off-page text (< 20% visible inside page bounds)
+                # Off-page text (< 20% visible inside unrotated cropbox bounds)
                 if span_area > 0.0:
-                    visible_ratio = _intersection_area(span.bbox, page_rect) / span_area
+                    visible_ratio = _intersection_area(span.bbox, cropbox) / span_area
                 else:
-                    visible_ratio = 1.0 if page_rect.contains(_rect_center(span.bbox)) else 0.0
+                    visible_ratio = 1.0 if cropbox.contains(_rect_center(span.bbox)) else 0.0
 
                 if visible_ratio < OFF_PAGE_MIN_VISIBLE_RATIO:
                     span.is_off_page = True
@@ -894,7 +907,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="off_page_text",
                             severity="medium",
                             page=page_num,
-                            bbox=_round_bbox(span.bbox),
+                            bbox=_round_bbox(_to_visual_rect(span.bbox, page)),
                             text=_snippet(span.text),
                             reason=(
                                 f"Only {visible_ratio * 100:.0f}% of this text lies within the visible "
@@ -947,7 +960,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                             category="text_under_black_box",
                             severity="high",
                             page=page_num,
-                            bbox=_round_bbox(box_rect),
+                            bbox=_round_bbox(_to_visual_rect(box_rect, page)),
                             text=_snippet(combined),
                             reason=(
                                 "An opaque dark rectangle sits over readable text as an unapplied "
@@ -958,7 +971,7 @@ def _analyze_pdf(doc: fitz.Document) -> _PdfAnalysis:
                     )
 
             # Hijack phrase detection (must run after span flags are assigned)
-            hijack_findings, page_visible_hijacks = _detect_hijack_phrases(page_num, spans)
+            hijack_findings, page_visible_hijacks = _detect_hijack_phrases(page_num, spans, page)
             findings.extend(hijack_findings)
             visible_hijacks.extend(page_visible_hijacks)
     except InvalidFileError:
@@ -1148,7 +1161,7 @@ class PdfHandler(BaseFileHandler):
                 warnings.append(
                     f"Visible hijack phrase detected on page {hijack.page} "
                     f'("{_snippet(hijack.text, 120)}"). Because it is visible on the page, '
-                    "it remains in the Safe Copy — review before sharing with an AI tool."
+                    "it remains in the Safe Copy. Review before sharing with an AI tool."
                 )
 
             # Step 3: Render every page to a flat image and construct a brand-new PDF
@@ -1183,4 +1196,34 @@ class PdfHandler(BaseFileHandler):
             page_count=page_count,
             removed_spans=removed_spans,
             warnings=warnings,
+        )
+
+    def render_page(self, data: bytes, page_number: int, dpi: int = 130) -> RenderResult:
+        doc = _open_and_validate_pdf(data)
+        try:
+            if page_number < 1 or page_number > doc.page_count:
+                raise InvalidFileError(
+                    f"Page {page_number} is out of range for this {doc.page_count}-page PDF."
+                )
+            try:
+                page = doc[page_number - 1]
+                pix = page.get_pixmap(dpi=dpi, alpha=False)
+                png_bytes = pix.tobytes("png")
+                width = round(float(page.rect.width), 2)
+                height = round(float(page.rect.height), 2)
+                rotation = int(page.rotation) % 360
+            except Exception as exc:
+                raise InvalidFileError(
+                    "Could not render PDF page: the page appears to be corrupted."
+                ) from exc
+        finally:
+            doc.close()
+
+        return RenderResult(
+            content=png_bytes,
+            media_type="image/png",
+            page=page_number,
+            width=width,
+            height=height,
+            rotation=rotation,
         )

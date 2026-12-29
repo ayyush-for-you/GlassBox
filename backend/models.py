@@ -43,6 +43,7 @@ class PageInfo(BaseModel):
     page: int
     width: float
     height: float
+    rotation: int = 0
 
 
 class ScanResponse(BaseModel):
@@ -73,3 +74,15 @@ class CleanResult:
         "Rebuilt as flattened page images with metadata, annotations, and attachments removed. "
         "Visible content on the page is preserved; review any warnings before sharing."
     )
+
+
+@dataclass
+class RenderResult:
+    """Rendered PNG image output for a single document page."""
+
+    content: bytes
+    media_type: str
+    page: int
+    width: float
+    height: float
+    rotation: int

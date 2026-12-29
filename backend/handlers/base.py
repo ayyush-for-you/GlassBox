@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from backend.models import CleanResult, ScanResponse
+from backend.errors import UnsupportedFileTypeError
+from backend.models import CleanResult, RenderResult, ScanResponse
 
 
 class BaseFileHandler(ABC):
@@ -21,3 +22,9 @@ class BaseFileHandler(ABC):
     @abstractmethod
     def clean(self, data: bytes, filename: str) -> CleanResult:
         """Produce a sanitized copy of the file and report any remaining warnings."""
+
+    def render_page(self, data: bytes, page_number: int, dpi: int = 130) -> RenderResult:
+        """Render a single page to PNG bytes for visual inspection."""
+        raise UnsupportedFileTypeError(
+            f"Page rendering is not supported for file type '{self.file_type}'."
+        )
