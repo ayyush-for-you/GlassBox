@@ -156,57 +156,8 @@ export function FindingsPanel({
         </h2>
       </div>
 
-      {/* Scrollable findings, category bars & clean status region */}
+      {/* Scrollable findings, metadata, category bars & clean status region */}
       <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1 min-h-0">
-        {categoryStats.length > 0 && (
-          <div
-            aria-label="Findings by category"
-            className="border rounded-[4px] p-2.5 space-y-1.5"
-            style={{
-              borderColor: "var(--border-subtle)",
-              backgroundColor: "var(--bg-elevated)",
-            }}
-          >
-            <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Categories
-            </div>
-            <div className="space-y-1.5">
-              {categoryStats.map(([category, stat]) => {
-                const barColor =
-                  stat.maxSeverity === "high"
-                    ? "var(--risk-high)"
-                    : stat.maxSeverity === "medium"
-                      ? "var(--risk-medium)"
-                      : "var(--risk-low)";
-                return (
-                  <div
-                    key={category}
-                    className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_22px] items-center gap-2"
-                  >
-                    <span className="text-[11px] text-[var(--text-primary)] truncate">
-                      {categoryLabel(category)}
-                    </span>
-                    <div
-                      className="h-2 w-full rounded-[1px] overflow-hidden"
-                      style={{ backgroundColor: "var(--bg-surface)" }}
-                    >
-                      <div
-                        className="h-full"
-                        style={{
-                          width: `${(stat.count / maxCategoryCount) * 100}%`,
-                          backgroundColor: barColor,
-                        }}
-                      />
-                    </div>
-                    <span className="font-mono-tech text-[11px] font-semibold text-right text-[var(--text-primary)]">
-                      {stat.count}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
         {isImage && (
           <div
             role="note"
@@ -415,6 +366,56 @@ export function FindingsPanel({
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {categoryStats.length > 0 && (
+          <div
+            aria-label="Findings by category"
+            className="border rounded-[4px] p-2.5 space-y-1.5"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-elevated)",
+            }}
+          >
+            <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Categories
+            </div>
+            <div className="space-y-1.5">
+              {categoryStats.map(([category, stat]) => {
+                const barColor =
+                  stat.maxSeverity === "high"
+                    ? "var(--risk-high)"
+                    : stat.maxSeverity === "medium"
+                      ? "var(--risk-medium)"
+                      : "var(--risk-low)";
+                return (
+                  <div
+                    key={category}
+                    className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_22px] items-center gap-2"
+                  >
+                    <span className="text-[11px] text-[var(--text-primary)] truncate">
+                      {categoryLabel(category)}
+                    </span>
+                    <div
+                      className="h-2 w-full rounded-[1px] overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-surface)" }}
+                    >
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${(stat.count / maxCategoryCount) * 100}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
+                    <span className="font-mono-tech text-[11px] font-semibold text-right text-[var(--text-primary)]">
+                      {stat.count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
