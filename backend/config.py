@@ -1,0 +1,29 @@
+"""Shared configuration constants for the Glassbox backend."""
+
+MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB
+MAX_PDF_PAGES: int = 20
+UPLOAD_CHUNK_SIZE_BYTES: int = 64 * 1024  # 64 KB
+
+RENDER_DPI: int = 150
+
+# PDF detection thresholds
+TINY_FONT_PT: float = 5.0
+TINY_BBOX_HEIGHT_PT: float = 4.5
+MIN_CONTRAST_RATIO: float = 1.35  # WCAG contrast ratio threshold
+MIN_OPACITY: float = 0.15
+OFF_PAGE_MIN_VISIBLE_RATIO: float = 0.20
+
+# Dark overlay (unapplied blackout) thresholds
+DARK_BOX_MAX_CHANNEL: float = 0.20
+DARK_BOX_MIN_OPACITY: float = 0.80
+DARK_BOX_MIN_WIDTH_PT: float = 8.0
+DARK_BOX_MIN_HEIGHT_PT: float = 5.0
+DARK_BOX_OVERLAP_RATIO: float = 0.30
+DARK_BOX_TEXT_CONTRAST_THRESHOLD: float = 1.50
+
+ALLOWED_CORS_ORIGINS: list[str] = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
