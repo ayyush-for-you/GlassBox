@@ -35,6 +35,8 @@ interface CheckAndCleanProps {
   onRetryHealth: () => void;
   onApiStatusChange: (online: boolean) => void;
   onNavigateTab: (tab: AppTab) => void;
+  onViewActiveChange: (active: boolean) => void;
+  resetSignal: number;
 }
 
 export function CheckAndClean({
@@ -43,6 +45,8 @@ export function CheckAndClean({
   onRetryHealth,
   onApiStatusChange,
   onNavigateTab,
+  onViewActiveChange,
+  resetSignal,
 }: CheckAndCleanProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
@@ -462,6 +466,35 @@ export function CheckAndClean({
   const isImage = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
   const statusKey = `${cleanSummary ?? ""}|${cleanError ?? ""}|${cleanWarnings.length}|${safeCopyCert?.proof_id ?? ""}|${safeCopySealError ?? ""}`;
 
+  const viewActive = Boolean(scanResult || scanning);
+  useEffect(() => {
+    onViewActiveChange(viewActive);
+  }, [viewActive, onViewActiveChange]);
+
+  const initialResetRef = useRef(resetSignal);
+  useEffect(() => {
+    if (resetSignal !== initialResetRef.current) {
+      initialResetRef.current = resetSignal;
+      requestIdRef.current += 1;
+      resetStateForNewFile();
+      setSelectedFile(null);
+      setScanning(false);
+    }
+  }, [resetSignal]);
+
+  const highCount = useMemo(
+    () => (scanResult ? scanResult.findings.filter((f) => f.severity === "high").length : 0),
+    [scanResult],
+  );
+  const mediumCount = useMemo(
+    () => (scanResult ? scanResult.findings.filter((f) => f.severity === "medium").length : 0),
+    [scanResult],
+  );
+  const lowCount = useMemo(
+    () => (scanResult ? scanResult.findings.filter((f) => f.severity === "low").length : 0),
+    [scanResult],
+  );
+
   if (!scanResult && !scanning) {
     return (
       <StartScreen
@@ -483,17 +516,6 @@ export function CheckAndClean({
 
   return (
     <div className="space-y-2.5 min-w-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
-            Find what a file is hiding.
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
-            Checks PDFs for hidden text, tiny text, blackout overlays, hijack phrases, and metadata, and checks PNG/JPG images for GPS, EXIF, and software metadata.
-          </p>
-        </div>
-      </div>
-
       {apiOnline === false && (
         <OfflineBanner onRetry={onRetryHealth} checking={checkingHealth} />
       )}
@@ -531,75 +553,153 @@ export function CheckAndClean({
       )}
 
       {scanResult && selectedFile && (
-        <div
-          className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(330px,38fr)] gap-3 items-stretch min-w-0 ${
-            apiOnline === false
-              ? "lg:h-[calc(100vh-210px)]"
-              : "lg:h-[calc(100vh-124px)]"
-          } lg:min-h-[430px] lg:max-h-[760px]`}
-        >
-          <PageViewer
-            file={selectedFile}
-            isImage={isImage}
-            currentPage={currentPage}
-            pageCount={scanResult.page_count}
-            pageInfo={activePageInfo}
-            renderedPage={pageImages[currentPage] ?? null}
-            rendering={renderingPage}
-            renderError={renderError}
-            findingsOnPage={findingsOnCurrentPage}
-            selectedFindingId={selectedFindingId}
-            showHighlights={showHighlights}
-            contrastMode={contrastMode}
-            contrastUrl={contrastUrl}
-            loadingContrast={loadingContrast}
-            contrastError={contrastError}
-            visualAidNote={visualAidNote}
-            onSelectFile={(file) => {
-              void handleSelectFile(file);
-            }}
-            onSetShowHighlights={setShowHighlights}
-            onSetContrastMode={(enable) => {
-              void handleSetContrastMode(enable);
-            }}
-            onPageChange={handlePageChange}
-            onSelectFinding={setSelectedFindingId}
-          />
+        <>
+          {/* One slim row of real KPI tiles only */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+            <div
+              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Total Findings
+              </span>
+              <span className="font-mono-tech text-base font-semibold leading-none text-[var(--text-primary)]">
+                {scanResult.findings.length}
+              </span>
+            </div>
 
-          <FindingsPanel
-            isImage={isImage}
-            summary={scanResult.summary}
-            findings={indexedFindings}
-            disclaimer={scanResult.disclaimer}
-            selectedFindingId={selectedFindingId}
-            onSelectFinding={handleSelectFindingFromPanel}
-            statusKey={statusKey}
-            statusContent={
-              <CleanStatusMessages
-                warnings={cleanWarnings}
-                cleanError={cleanError}
-                cleanSummary={cleanSummary}
-                safeCopyCert={safeCopyCert}
-                safeCopySealError={safeCopySealError}
-              />
-            }
-            footerContent={
-              <CleanActionFooter
-                isImage={isImage}
-                cleaning={cleaning}
-                disabled={apiOnline === false}
-                canSealSafeCopy={cleanedFile !== null}
-                sealingSafeCopy={sealingSafeCopy}
-                onDownloadClean={() => {
-                  void handleDownloadClean();
+            <div
+              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
+              style={{
+                borderColor: highCount > 0 ? "var(--risk-high)" : "var(--border-subtle)",
+                borderLeftWidth: highCount > 0 ? "3px" : "1px",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                High
+              </span>
+              <span
+                className="font-mono-tech text-base font-semibold leading-none"
+                style={{
+                  color: highCount > 0 ? "var(--risk-high)" : "var(--text-primary)",
                 }}
-                onSealSafeCopy={() => {
-                  void handleSealSafeCopy();
-                }}
-              />
-            }
-          />
-        </div>
+              >
+                {highCount}
+              </span>
+            </div>
+
+            <div
+              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Low
+              </span>
+              <span className="font-mono-tech text-base font-semibold leading-none text-[var(--text-primary)] flex items-baseline gap-1.5">
+                <span>{lowCount}</span>
+                {mediumCount > 0 && (
+                  <span className="text-[10px] font-medium text-[var(--risk-medium)]">
+                    +{mediumCount} med
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div
+              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                {isImage ? "Pixel Size" : "Pages"}
+              </span>
+              <span className="font-mono-tech text-sm font-semibold leading-none text-[var(--text-primary)] truncate">
+                {isImage && activePageInfo
+                  ? `${activePageInfo.width} x ${activePageInfo.height}`
+                  : scanResult.page_count}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-2.5 items-stretch min-w-0 ${
+              apiOnline === false
+                ? "lg:h-[calc(100vh-158px)]"
+                : "lg:h-[calc(100vh-68px)]"
+            } lg:min-h-[420px]`}
+          >
+            <PageViewer
+              file={selectedFile}
+              isImage={isImage}
+              currentPage={currentPage}
+              pageCount={scanResult.page_count}
+              pageInfo={activePageInfo}
+              renderedPage={pageImages[currentPage] ?? null}
+              rendering={renderingPage}
+              renderError={renderError}
+              findingsOnPage={findingsOnCurrentPage}
+              selectedFindingId={selectedFindingId}
+              showHighlights={showHighlights}
+              contrastMode={contrastMode}
+              contrastUrl={contrastUrl}
+              loadingContrast={loadingContrast}
+              contrastError={contrastError}
+              visualAidNote={visualAidNote}
+              onSelectFile={(file) => {
+                void handleSelectFile(file);
+              }}
+              onSetShowHighlights={setShowHighlights}
+              onSetContrastMode={(enable) => {
+                void handleSetContrastMode(enable);
+              }}
+              onPageChange={handlePageChange}
+              onSelectFinding={setSelectedFindingId}
+            />
+
+            <FindingsPanel
+              isImage={isImage}
+              summary={scanResult.summary}
+              findings={indexedFindings}
+              disclaimer={scanResult.disclaimer}
+              selectedFindingId={selectedFindingId}
+              onSelectFinding={handleSelectFindingFromPanel}
+              statusKey={statusKey}
+              statusContent={
+                <CleanStatusMessages
+                  warnings={cleanWarnings}
+                  cleanError={cleanError}
+                  cleanSummary={cleanSummary}
+                  safeCopyCert={safeCopyCert}
+                  safeCopySealError={safeCopySealError}
+                />
+              }
+              footerContent={
+                <CleanActionFooter
+                  isImage={isImage}
+                  cleaning={cleaning}
+                  disabled={apiOnline === false}
+                  canSealSafeCopy={cleanedFile !== null}
+                  sealingSafeCopy={sealingSafeCopy}
+                  onDownloadClean={() => {
+                    void handleDownloadClean();
+                  }}
+                  onSealSafeCopy={() => {
+                    void handleSealSafeCopy();
+                  }}
+                />
+              }
+            />
+          </div>
+        </>
       )}
     </div>
   );

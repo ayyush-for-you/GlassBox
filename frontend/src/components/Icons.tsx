@@ -176,6 +176,38 @@ export function IconCube({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
+export function IconScan({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" strokeLinecap="square" />
+      <path d="M3 10h14" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+export function IconTest({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <path d="M7 3h6M8.5 3v5L4 16.5h12L11.5 8V3" strokeLinejoin="miter" />
+      <path d="M6.5 13h7" strokeLinecap="square" />
+    </svg>
+  );
+}
+
 export function IconShield({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg

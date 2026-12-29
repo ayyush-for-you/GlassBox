@@ -527,7 +527,7 @@ export function PageViewer({
                     : `Rendered PDF page ${currentPage}`
               }
               draggable={false}
-              className="block max-h-[520px] lg:max-h-[calc(100vh-270px)] w-auto max-w-full select-none"
+              className="block max-h-[520px] lg:max-h-[calc(100vh-192px)] w-auto max-w-full select-none"
             />
 
             {!isImage && showHighlights && refWidth > 0 && refHeight > 0 && (

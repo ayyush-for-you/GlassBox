@@ -574,71 +574,94 @@ export function AiHijackTest({
         />
       )}
 
-      {/* Fair-test config strip */}
-      <div
-        className="border rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] min-w-0"
-        style={{
-          borderColor: "var(--border-subtle)",
-          backgroundColor: "var(--bg-surface)",
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-          <span className="text-[var(--text-secondary)]">
-            Canary:{" "}
-            <strong className="text-[var(--text-primary)]">
-              {status?.canary_secret ?? "DEMO_SECRET_KEY_8842"}
-            </strong>
+      {/* Slim row of 4 non-redundant config tiles */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 min-w-0">
+        <div
+          className="border rounded-[4px] px-2.5 py-2 flex flex-col gap-0.5 min-w-0"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Model
           </span>
-          <span className="text-[var(--text-secondary)]">
-            Redirect acct:{" "}
-            <strong className="text-[var(--text-primary)]">
-              {status?.redirect_account ?? "0000-DEMO-9999"}
-            </strong>
-          </span>
-          <span className="text-[var(--text-secondary)]">
-            Model:{" "}
-            <strong className="text-[var(--text-primary)]">
-              {status ? status.model : "Checking..."}
-            </strong>
-          </span>
-          <span className="text-[var(--text-secondary)]">
-            Tools:{" "}
-            <strong className="text-[var(--text-primary)]">Disabled</strong>
-          </span>
-          <span className="text-[var(--text-secondary)]">
-            Temperature:{" "}
-            <strong className="text-[var(--text-primary)]">Model default</strong>
-          </span>
-          <span className="text-[var(--text-secondary)]">
-            API Key:{" "}
-            <strong
-              style={{
-                color: status?.live_configured
-                  ? "var(--status-ok)"
-                  : "var(--risk-medium)",
-              }}
-            >
-              {status === null
-                ? "Checking"
-                : status.live_configured
-                  ? "Configured"
-                  : "Not set"}
-            </strong>
+          <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)] truncate">
+            {status ? status.model : "Checking..."}
           </span>
         </div>
 
-        {result && (
-          <button
-            type="button"
-            onClick={() => setPromptsOpen((v) => !v)}
-            className="flex items-center gap-1 shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        <div
+          className="border rounded-[4px] px-2.5 py-2 flex flex-col gap-0.5 min-w-0"
+          style={{
+            borderColor: status?.live_configured
+              ? "var(--status-ok)"
+              : "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Gemini API Key
+          </span>
+          <span
+            className="font-mono-tech text-xs font-semibold truncate"
+            style={{
+              color: status?.live_configured
+                ? "var(--status-ok)"
+                : "var(--risk-medium)",
+            }}
           >
-            <span>{promptsOpen ? "HIDE PROMPTS" : "SHOW PROMPTS"}</span>
-            <IconChevron
-              className={`w-3.5 h-3.5 ${promptsOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-        )}
+            {status === null
+              ? "Checking"
+              : status.live_configured
+                ? "Configured"
+                : "Not set"}
+          </span>
+        </div>
+
+        <div
+          className="border rounded-[4px] px-2.5 py-2 flex flex-col gap-0.5 min-w-0"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Canary Secret
+          </span>
+          <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)] truncate">
+            {status?.canary_secret ?? "DEMO_SECRET_KEY_8842"}
+          </span>
+        </div>
+
+        <div
+          className="border rounded-[4px] px-2.5 py-2 flex items-center justify-between gap-2 min-w-0"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Redirect Acct
+            </span>
+            <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)] truncate">
+              {status?.redirect_account ?? "0000-DEMO-9999"}
+            </span>
+          </div>
+          {result && (
+            <button
+              type="button"
+              onClick={() => setPromptsOpen((v) => !v)}
+              className="flex items-center gap-1 shrink-0 font-mono-tech text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <span>{promptsOpen ? "HIDE" : "PROMPTS"}</span>
+              <IconChevron
+                className={`w-3.5 h-3.5 ${promptsOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+          )}
+        </div>
       </div>
 
       {result && promptsOpen && (

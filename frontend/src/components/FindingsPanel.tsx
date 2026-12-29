@@ -14,25 +14,22 @@ interface FindingsPanelProps {
   statusKey?: string;
 }
 
-const SEVERITY_ORDER: { key: Severity; label: string; short: string; colorVar: string; softVar: string }[] = [
+const SEVERITY_ORDER: { key: Severity; label: string; colorVar: string; softVar: string }[] = [
   {
     key: "high",
     label: "High severity",
-    short: "high",
     colorVar: "var(--risk-high)",
     softVar: "var(--risk-high-soft)",
   },
   {
     key: "medium",
     label: "Medium severity",
-    short: "medium",
     colorVar: "var(--risk-medium)",
     softVar: "var(--risk-medium-soft)",
   },
   {
     key: "low",
     label: "Low severity",
-    short: "low",
     colorVar: "var(--risk-low)",
     softVar: "var(--risk-low-soft)",
   },
@@ -99,11 +96,34 @@ export function FindingsPanel({
   const contentFindings = findings.filter((f) => f.category !== "metadata");
   const metadataFindings = findings.filter((f) => f.category === "metadata");
 
-  const severityCounts: Record<Severity, number> = {
-    high: findings.filter((f) => f.severity === "high").length,
-    medium: findings.filter((f) => f.severity === "medium").length,
-    low: findings.filter((f) => f.severity === "low").length,
-  };
+  const severityRank: Record<Severity, number> = { low: 0, medium: 1, high: 2 };
+  const categoryStats = Array.from(
+    findings
+      .reduce<Map<IndexedFinding["category"], { count: number; maxSeverity: Severity }>>(
+        (acc, f) => {
+          const prev = acc.get(f.category);
+          if (!prev) {
+            acc.set(f.category, { count: 1, maxSeverity: f.severity });
+          } else {
+            prev.count += 1;
+            if (severityRank[f.severity] > severityRank[prev.maxSeverity]) {
+              prev.maxSeverity = f.severity;
+            }
+          }
+          return acc;
+        },
+        new Map(),
+      )
+      .entries(),
+  ).sort(
+    (a, b) =>
+      b[1].count - a[1].count ||
+      severityRank[b[1].maxSeverity] - severityRank[a[1].maxSeverity],
+  );
+  const maxCategoryCount = categoryStats.reduce(
+    (max, [, stat]) => Math.max(max, stat.count),
+    1,
+  );
 
   return (
     <aside
@@ -134,40 +154,59 @@ export function FindingsPanel({
         <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
           {findings.length === 0 ? "No known indicators found" : summary}
         </h2>
-
-        {findings.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {SEVERITY_ORDER.map((group) => {
-              const count = severityCounts[group.key];
-              if (count === 0) {
-                return null;
-              }
-              return (
-                <span
-                  key={group.key}
-                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] font-medium"
-                  style={{
-                    borderColor: group.colorVar,
-                    backgroundColor: group.softVar,
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  <span
-                    className="inline-block w-1.5 h-1.5 shrink-0"
-                    style={{ backgroundColor: group.colorVar }}
-                  />
-                  <span>
-                    {count} {group.short}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        )}
       </div>
 
-      {/* Scrollable findings & clean status region */}
+      {/* Scrollable findings, category bars & clean status region */}
       <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1 min-h-0">
+        {categoryStats.length > 0 && (
+          <div
+            aria-label="Findings by category"
+            className="border rounded-[4px] p-2.5 space-y-1.5"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-elevated)",
+            }}
+          >
+            <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Categories
+            </div>
+            <div className="space-y-1.5">
+              {categoryStats.map(([category, stat]) => {
+                const barColor =
+                  stat.maxSeverity === "high"
+                    ? "var(--risk-high)"
+                    : stat.maxSeverity === "medium"
+                      ? "var(--risk-medium)"
+                      : "var(--risk-low)";
+                return (
+                  <div
+                    key={category}
+                    className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_22px] items-center gap-2"
+                  >
+                    <span className="text-[11px] text-[var(--text-primary)] truncate">
+                      {categoryLabel(category)}
+                    </span>
+                    <div
+                      className="h-2 w-full rounded-[1px] overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-surface)" }}
+                    >
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${(stat.count / maxCategoryCount) * 100}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
+                    <span className="font-mono-tech text-[11px] font-semibold text-right text-[var(--text-primary)]">
+                      {stat.count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {isImage && (
           <div
             role="note"
