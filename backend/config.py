@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
-MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB (Tab 1 PDF scan/clean)
+MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB (Tab 1 scan/clean)
+MAX_IMAGE_DIMENSION: int = 8000  # max width or height in pixels
+MAX_IMAGE_PIXELS: int = 25_000_000  # 25 MP max
 MAX_SEAL_FILE_SIZE_BYTES: int = 50 * 1024 * 1024  # 50 MB (Tab 2 Seal & Verify)
 DEFAULT_SEAL_DB_PATH: Path = Path(__file__).resolve().parent / "glassbox.db"
 MAX_PDF_PAGES: int = 20

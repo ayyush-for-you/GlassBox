@@ -7,10 +7,14 @@ from typing import Optional
 
 from backend.errors import UnsupportedFileTypeError
 from backend.handlers.base import BaseFileHandler
+from backend.handlers.jpg import JpgHandler
 from backend.handlers.pdf import PdfHandler
+from backend.handlers.png import PngHandler
 
 HANDLERS: tuple[BaseFileHandler, ...] = (
     PdfHandler(),
+    PngHandler(),
+    JpgHandler(),
 )
 
 _BY_EXTENSION: dict[str, BaseFileHandler] = {
@@ -33,9 +37,9 @@ def get_handler(
 ) -> BaseFileHandler:
     """Resolve the appropriate file handler or raise UnsupportedFileTypeError.
 
-    Files with a registered extension (for example ``.pdf``) are routed to that
-    handler even if their bytes are corrupted so the handler can return a clear
-    corruption error.
+    Files with a registered extension (for example ``.pdf``, ``.png``, ``.jpg``)
+    are routed to that handler even if their bytes are corrupted so the handler
+    can return a clear corruption error.
     """
     ext = Path(filename or "").suffix.lower()
     if ext in _BY_EXTENSION:
@@ -55,6 +59,10 @@ def get_handler(
 
     if data.startswith(b"%PDF-"):
         return _BY_EXTENSION[".pdf"]
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return _BY_EXTENSION[".png"]
+    if data.startswith(b"\xff\xd8\xff"):
+        return _BY_EXTENSION[".jpg"]
 
     supported = ", ".join(sorted(_BY_EXTENSION.keys()))
     raise UnsupportedFileTypeError(

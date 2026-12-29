@@ -28,3 +28,9 @@ class BaseFileHandler(ABC):
         raise UnsupportedFileTypeError(
             f"Page rendering is not supported for file type '{self.file_type}'."
         )
+
+    def render_contrast_view(self, data: bytes) -> RenderResult:
+        """Render an optional visual-aid contrast view for image inspection."""
+        raise UnsupportedFileTypeError(
+            f"Contrast view is not supported for file type '{self.file_type}'."
+        )

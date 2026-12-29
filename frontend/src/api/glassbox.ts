@@ -201,8 +201,10 @@ export async function cleanPdf(
   }
 
   const blob = await resp.blob();
-  const baseStem = file.name.replace(/\.pdf$/i, "") || "document";
-  const fallbackName = `cleaned_${baseStem}.pdf`;
+  const extMatch = file.name.match(/\.(pdf|png|jpe?g)$/i);
+  const fallbackExt = extMatch ? extMatch[0].toLowerCase() : ".pdf";
+  const baseStem = file.name.replace(/\.(pdf|png|jpe?g)$/i, "") || "document";
+  const fallbackName = `cleaned_${baseStem}${fallbackExt}`;
   const filename = parseContentDispositionFilename(
     resp.headers.get("Content-Disposition"),
     fallbackName,
@@ -211,7 +213,7 @@ export async function cleanPdf(
   const removedSpans = Number(resp.headers.get("X-Glassbox-Removed-Spans")) || 0;
   const note =
     resp.headers.get("X-Glassbox-Note") ||
-    "Rebuilt as flattened page images with metadata, annotations, and attachments removed.";
+    "Rebuilt with metadata removed.";
 
   return {
     blob,
@@ -220,6 +222,37 @@ export async function cleanPdf(
     removedSpans,
     note,
   };
+}
+
+export async function renderContrastView(
+  file: File,
+  signal?: AbortSignal,
+): Promise<{ blobUrl: string; visualAidNote: string }> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+
+  const resp = await fetchWithOfflineHandling(`${API_BASE_URL}/contrast-view`, {
+    method: "POST",
+    body: form,
+    signal,
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new GlassboxApiError(
+      parseErrorDetail(text, resp.status),
+      resp.status,
+      false,
+    );
+  }
+
+  const blob = await resp.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  const visualAidNote =
+    resp.headers.get("X-Glassbox-Visual-Aid") ||
+    "Visual aid only. Highlights contrast or compression differences; not proof of editing.";
+
+  return { blobUrl, visualAidNote };
 }
 
 export async function createSeal(

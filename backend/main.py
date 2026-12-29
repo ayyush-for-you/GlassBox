@@ -55,6 +55,7 @@ app.add_middleware(
         "X-Page-Width",
         "X-Page-Height",
         "X-Page-Rotation",
+        "X-Glassbox-Visual-Aid",
         "Retry-After",
     ],
 )
@@ -157,6 +158,41 @@ async def render_page(
         "X-Page-Width": str(result.width),
         "X-Page-Height": str(result.height),
         "X-Page-Rotation": str(result.rotation),
+        "Cache-Control": "no-store",
+    }
+    return Response(
+        content=result.content,
+        media_type=result.media_type,
+        headers=headers,
+    )
+
+
+@app.post("/contrast-view")
+async def contrast_view(file: UploadFile = File(...)) -> Response:
+    """Return an optional visual-aid contrast view PNG for PNG or JPEG images."""
+    from backend.handlers.image_common import VISUAL_AID_NOTE
+
+    filename = Path(file.filename or "upload").name
+    try:
+        data = await read_upload_limited(file, MAX_FILE_SIZE_BYTES)
+        if not data:
+            raise InvalidFileError("The uploaded file is empty.")
+        handler = get_handler(filename, file.content_type, data)
+        result = handler.render_contrast_view(data)
+    except FileTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=exc.message) from exc
+    except UnsupportedFileTypeError as exc:
+        raise HTTPException(status_code=415, detail=exc.message) from exc
+    except InvalidFileError as exc:
+        raise HTTPException(status_code=400, detail=exc.message) from exc
+    finally:
+        await file.close()
+
+    headers = {
+        "X-Page-Width": str(result.width),
+        "X-Page-Height": str(result.height),
+        "X-Page-Rotation": str(result.rotation),
+        "X-Glassbox-Visual-Aid": _ascii_header_value(VISUAL_AID_NOTE),
         "Cache-Control": "no-store",
     }
     return Response(

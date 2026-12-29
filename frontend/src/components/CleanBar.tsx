@@ -3,6 +3,7 @@ import { downloadCertificateJson, formatUtcTimestamp } from "../utils/hash";
 import { IconAlert, IconDownload, IconShield } from "./Icons";
 
 interface CleanBarProps {
+  isImage: boolean;
   cleaning: boolean;
   disabled: boolean;
   warnings: string[];
@@ -17,6 +18,7 @@ interface CleanBarProps {
 }
 
 export function CleanBar({
+  isImage,
   cleaning,
   disabled,
   warnings,
@@ -43,7 +45,9 @@ export function CleanBar({
             Sanitize document
           </p>
           <p className="text-[11px] text-[var(--text-secondary)]">
-            Strips flagged hidden, tiny, and off-page spans, flattens pages to images, and drops metadata, annotations, and attachments.
+            {isImage
+              ? "Applies photo rotation, converts colour profile to sRGB, zeroes RGB under transparent pixels, and saves only pixels with no metadata."
+              : "Strips flagged hidden, tiny, and off-page spans, flattens pages to images, and drops metadata, annotations, and attachments."}
           </p>
         </div>
 

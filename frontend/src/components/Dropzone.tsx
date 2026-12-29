@@ -4,6 +4,7 @@ import { IconFile, IconUpload } from "./Icons";
 
 interface DropzoneProps {
   file: File | null;
+  fileType: string | null;
   pageCount: number | null;
   activePageInfo: PageInfo | null;
   disabled: boolean;
@@ -22,11 +23,13 @@ export function formatBytes(bytes: number): string {
 
 export function Dropzone({
   file,
+  fileType,
   pageCount,
   activePageInfo,
   disabled,
   onSelectFile,
 }: DropzoneProps) {
+  const isImage = fileType === "png" || fileType === "jpg";
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -94,14 +97,14 @@ export function Dropzone({
             <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
               {formatBytes(file.size)}
             </span>
-            {pageCount !== null && (
+            {pageCount !== null && !isImage && (
               <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
                 {pageCount} {pageCount === 1 ? "page" : "pages"}
               </span>
             )}
             {activePageInfo && (
               <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-                {activePageInfo.width} x {activePageInfo.height} pt
+                {activePageInfo.width} x {activePageInfo.height} {isImage ? "px" : "pt"}
               </span>
             )}
             {activePageInfo && activePageInfo.rotation !== 0 && (
@@ -123,7 +126,7 @@ export function Dropzone({
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,application/pdf"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
             className="hidden"
             onChange={(e) => handleFiles(e.target.files)}
           />
@@ -138,7 +141,7 @@ export function Dropzone({
               color: "var(--text-primary)",
             }}
           >
-            CHANGE PDF
+            CHANGE FILE
           </button>
         </div>
       </div>
@@ -170,7 +173,7 @@ export function Dropzone({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,application/pdf"
+        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
@@ -186,10 +189,10 @@ export function Dropzone({
       </div>
       <div className="space-y-1">
         <p className="text-sm font-medium text-[var(--text-primary)]">
-          Drop a PDF file here, or click to select one
+          Drop a PDF, PNG, or JPG file here, or click to select one
         </p>
         <p className="font-mono-tech text-xs text-[var(--text-secondary)]">
-          Limits: 10 MB max, 20 pages max. Unencrypted PDF files only.
+          Limits: 10 MB max. PDFs: 20 pages. Images: 8000 px per side, 25 MP.
         </p>
       </div>
     </div>

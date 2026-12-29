@@ -3,6 +3,7 @@ import {
   cleanPdf,
   createSeal,
   GlassboxApiError,
+  renderContrastView,
   renderPdfPage,
   scanPdf,
 } from "../api/glassbox";
@@ -55,6 +56,12 @@ export function CheckAndClean({
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [cleanSummary, setCleanSummary] = useState<string | null>(null);
 
+  const [contrastMode, setContrastMode] = useState(false);
+  const [contrastUrl, setContrastUrl] = useState<string | null>(null);
+  const [loadingContrast, setLoadingContrast] = useState(false);
+  const [contrastError, setContrastError] = useState<string | null>(null);
+  const [visualAidNote, setVisualAidNote] = useState<string | null>(null);
+
   const [cleanedFile, setCleanedFile] = useState<File | null>(null);
   const [sealingSafeCopy, setSealingSafeCopy] = useState(false);
   const [safeCopyCert, setSafeCopyCert] = useState<SealCertificate | null>(null);
@@ -66,6 +73,8 @@ export function CheckAndClean({
   const renderAbortRef = useRef<AbortController | null>(null);
   const cleanAbortRef = useRef<AbortController | null>(null);
   const sealAbortRef = useRef<AbortController | null>(null);
+  const contrastAbortRef = useRef<AbortController | null>(null);
+  const contrastUrlRef = useRef<string | null>(null);
   const pageImagesRef = useRef<Record<number, RenderedPage>>({});
 
   function revokeAllPageUrls() {
@@ -73,6 +82,10 @@ export function CheckAndClean({
       URL.revokeObjectURL(entry.blobUrl);
     });
     pageImagesRef.current = {};
+    if (contrastUrlRef.current) {
+      URL.revokeObjectURL(contrastUrlRef.current);
+      contrastUrlRef.current = null;
+    }
   }
 
   useEffect(() => {
@@ -81,6 +94,7 @@ export function CheckAndClean({
       renderAbortRef.current?.abort();
       cleanAbortRef.current?.abort();
       sealAbortRef.current?.abort();
+      contrastAbortRef.current?.abort();
       revokeAllPageUrls();
     };
   }, []);
@@ -90,6 +104,7 @@ export function CheckAndClean({
     renderAbortRef.current?.abort();
     cleanAbortRef.current?.abort();
     sealAbortRef.current?.abort();
+    contrastAbortRef.current?.abort();
     revokeAllPageUrls();
 
     setScanResult(null);
@@ -103,6 +118,11 @@ export function CheckAndClean({
     setCleanWarnings([]);
     setCleanError(null);
     setCleanSummary(null);
+    setContrastMode(false);
+    setContrastUrl(null);
+    setLoadingContrast(false);
+    setContrastError(null);
+    setVisualAidNote(null);
     setCleanedFile(null);
     setSealingSafeCopy(false);
     setSafeCopyCert(null);
@@ -267,7 +287,7 @@ export function CheckAndClean({
       onApiStatusChange(true);
 
       const safeFile = new File([cleaned.blob], cleaned.filename, {
-        type: "application/pdf",
+        type: cleaned.blob.type || "application/octet-stream",
       });
       setCleanedFile(safeFile);
 
@@ -281,8 +301,11 @@ export function CheckAndClean({
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       setCleanWarnings(cleaned.warnings);
+      const isImgClean = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
       setCleanSummary(
-        `Downloaded ${cleaned.filename}. Removed ${cleaned.removedSpans} flagged span${cleaned.removedSpans === 1 ? "" : "s"}. ${cleaned.note}`,
+        isImgClean
+          ? `Downloaded ${cleaned.filename}. ${cleaned.note}`
+          : `Downloaded ${cleaned.filename}. Removed ${cleaned.removedSpans} flagged span${cleaned.removedSpans === 1 ? "" : "s"}. ${cleaned.note}`,
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -363,6 +386,59 @@ export function CheckAndClean({
     }
   }
 
+  async function handleToggleContrast() {
+    if (!selectedFile || !scanResult) {
+      return;
+    }
+    if (contrastMode) {
+      setContrastMode(false);
+      return;
+    }
+    if (contrastUrlRef.current) {
+      setContrastMode(true);
+      return;
+    }
+
+    const reqId = requestIdRef.current;
+    contrastAbortRef.current?.abort();
+    const controller = new AbortController();
+    contrastAbortRef.current = controller;
+
+    setLoadingContrast(true);
+    setContrastError(null);
+    try {
+      const rendered = await renderContrastView(selectedFile, controller.signal);
+      if (reqId !== requestIdRef.current) {
+        URL.revokeObjectURL(rendered.blobUrl);
+        return;
+      }
+      onApiStatusChange(true);
+      contrastUrlRef.current = rendered.blobUrl;
+      setContrastUrl(rendered.blobUrl);
+      setVisualAidNote(rendered.visualAidNote);
+      setContrastMode(true);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+      if (err instanceof GlassboxApiError && err.isOffline) {
+        onApiStatusChange(false);
+      }
+      setContrastError(
+        err instanceof Error ? err.message : "Failed to build contrast view.",
+      );
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoadingContrast(false);
+      }
+    }
+  }
+
+  const isImage = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
+
   return (
     <div className="space-y-3 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -371,7 +447,7 @@ export function CheckAndClean({
             Find what a PDF is hiding.
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Inspects text visibility, font size, page bounds, invisible Unicode controls, blackout overlays, hijack instructions, and metadata.
+            Checks PDFs for hidden text, tiny text, blackout overlays, hijack phrases, and metadata, and checks PNG/JPG images for GPS, EXIF, and software metadata.
           </p>
         </div>
         {scanResult && (
@@ -387,6 +463,7 @@ export function CheckAndClean({
 
       <Dropzone
         file={selectedFile}
+        fileType={scanResult?.file_type ?? null}
         pageCount={scanResult?.page_count ?? null}
         activePageInfo={activePageInfo}
         disabled={false}
@@ -417,6 +494,7 @@ export function CheckAndClean({
       {scanResult && (
         <div className="space-y-3 min-w-0">
           <CleanBar
+            isImage={isImage}
             cleaning={cleaning}
             disabled={apiOnline === false}
             warnings={cleanWarnings}
@@ -436,6 +514,7 @@ export function CheckAndClean({
 
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-3 sm:gap-4 items-start min-w-0">
             <PageViewer
+              isImage={isImage}
               currentPage={currentPage}
               pageCount={scanResult.page_count}
               pageInfo={activePageInfo}
@@ -445,12 +524,21 @@ export function CheckAndClean({
               findingsOnPage={findingsOnCurrentPage}
               selectedFindingId={selectedFindingId}
               showHighlights={showHighlights}
+              contrastMode={contrastMode}
+              contrastUrl={contrastUrl}
+              loadingContrast={loadingContrast}
+              contrastError={contrastError}
+              visualAidNote={visualAidNote}
               onToggleHighlights={() => setShowHighlights((v) => !v)}
+              onToggleContrast={() => {
+                void handleToggleContrast();
+              }}
               onPageChange={handlePageChange}
               onSelectFinding={setSelectedFindingId}
             />
 
             <FindingsPanel
+              isImage={isImage}
               findings={indexedFindings}
               disclaimer={scanResult.disclaimer}
               selectedFindingId={selectedFindingId}

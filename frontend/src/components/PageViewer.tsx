@@ -2,6 +2,7 @@ import type { IndexedFinding, PageInfo, RenderedPage } from "../types/scan";
 import { IconEye } from "./Icons";
 
 interface PageViewerProps {
+  isImage: boolean;
   currentPage: number;
   pageCount: number;
   pageInfo: PageInfo | null;
@@ -11,7 +12,13 @@ interface PageViewerProps {
   findingsOnPage: IndexedFinding[];
   selectedFindingId: string | null;
   showHighlights: boolean;
+  contrastMode: boolean;
+  contrastUrl: string | null;
+  loadingContrast: boolean;
+  contrastError: string | null;
+  visualAidNote: string | null;
   onToggleHighlights: () => void;
+  onToggleContrast: () => void;
   onPageChange: (page: number) => void;
   onSelectFinding: (id: string) => void;
 }
@@ -131,12 +138,17 @@ function formatCategoryShort(category: IndexedFinding["category"]): string {
       return "HIJACK";
     case "text_under_black_box":
       return "BLACKOUT";
+    case "gps_location":
+      return "GPS";
+    case "editor_metadata":
+      return "EDITOR";
     case "metadata":
       return "ANNOT";
   }
 }
 
 export function PageViewer({
+  isImage,
   currentPage,
   pageCount,
   pageInfo,
@@ -146,7 +158,13 @@ export function PageViewer({
   findingsOnPage,
   selectedFindingId,
   showHighlights,
+  contrastMode,
+  contrastUrl,
+  loadingContrast,
+  contrastError,
+  visualAidNote,
   onToggleHighlights,
+  onToggleContrast,
   onPageChange,
   onSelectFinding,
 }: PageViewerProps) {
@@ -182,36 +200,45 @@ export function PageViewer({
           backgroundColor: "var(--bg-elevated)",
         }}
       >
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{
-              borderColor: "var(--border-strong)",
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-            }}
-          >
-            PREV
-          </button>
-          <span className="font-mono-tech text-xs text-[var(--text-primary)] px-1">
-            PAGE {currentPage} / {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={currentPage >= pageCount}
-            onClick={() => onPageChange(currentPage + 1)}
-            className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{
-              borderColor: "var(--border-strong)",
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-            }}
-          >
-            NEXT
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!isImage && (
+            <>
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => onPageChange(currentPage - 1)}
+                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-surface)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                PREV
+              </button>
+              <span className="font-mono-tech text-xs text-[var(--text-primary)] px-1">
+                PAGE {currentPage} / {pageCount}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= pageCount}
+                onClick={() => onPageChange(currentPage + 1)}
+                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-surface)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                NEXT
+              </button>
+            </>
+          )}
+          {isImage && (
+            <span className="font-mono-tech text-xs text-[var(--text-primary)] px-1">
+              {contrastMode ? "CONTRAST VIEW" : "IMAGE PREVIEW"}
+            </span>
+          )}
           {rotation !== 0 && (
             <span
               className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px]"
@@ -225,32 +252,99 @@ export function PageViewer({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-            {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
-          </span>
-          <button
-            type="button"
-            onClick={onToggleHighlights}
-            aria-pressed={showHighlights}
-            className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs flex items-center gap-1.5 cursor-pointer"
-            style={{
-              borderColor: showHighlights
-                ? "var(--accent-cyan)"
-                : "var(--border-strong)",
-              backgroundColor: showHighlights
-                ? "var(--accent-cyan-soft)"
-                : "var(--bg-surface)",
-              color: showHighlights
-                ? "var(--accent-cyan-strong)"
-                : "var(--text-secondary)",
-            }}
-          >
-            <IconEye className="w-3.5 h-3.5" />
-            <span>{showHighlights ? "HIGHLIGHTS ON" : "HIGHLIGHTS OFF"}</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {!isImage && (
+            <>
+              <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
+              </span>
+              <button
+                type="button"
+                onClick={onToggleHighlights}
+                aria-pressed={showHighlights}
+                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  borderColor: showHighlights
+                    ? "var(--accent-cyan)"
+                    : "var(--border-strong)",
+                  backgroundColor: showHighlights
+                    ? "var(--accent-cyan-soft)"
+                    : "var(--bg-surface)",
+                  color: showHighlights
+                    ? "var(--accent-cyan-strong)"
+                    : "var(--text-secondary)",
+                }}
+              >
+                <IconEye className="w-3.5 h-3.5" />
+                <span>{showHighlights ? "HIGHLIGHTS ON" : "HIGHLIGHTS OFF"}</span>
+              </button>
+            </>
+          )}
+          {isImage && (
+            <button
+              type="button"
+              onClick={onToggleContrast}
+              aria-pressed={contrastMode}
+              disabled={loadingContrast}
+              className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              style={{
+                borderColor: contrastMode
+                  ? "var(--accent-cyan)"
+                  : "var(--border-strong)",
+                backgroundColor: contrastMode
+                  ? "var(--accent-cyan-soft)"
+                  : "var(--bg-surface)",
+                color: contrastMode
+                  ? "var(--accent-cyan-strong)"
+                  : "var(--text-secondary)",
+              }}
+            >
+              <IconEye className="w-3.5 h-3.5" />
+              <span>
+                {loadingContrast
+                  ? "BUILDING VIEW..."
+                  : contrastMode
+                    ? "CONTRAST VIEW: ON"
+                    : "CONTRAST VIEW: OFF"}
+              </span>
+            </button>
+          )}
         </div>
       </div>
+
+      {isImage && contrastMode && (
+        <div
+          role="note"
+          className="px-3 py-1.5 border-b text-[11px]"
+          style={{
+            borderColor: "var(--risk-medium)",
+            backgroundColor: "var(--risk-medium-soft)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <span className="font-mono-tech font-semibold uppercase text-[var(--risk-medium)] mr-1.5">
+            Visual aid only:
+          </span>
+          <span>
+            {visualAidNote ||
+              "Highlights contrast or compression differences to help inspect possible pasted patches; not proof of editing."}
+          </span>
+        </div>
+      )}
+
+      {isImage && contrastError && (
+        <div
+          role="alert"
+          className="px-3 py-1.5 border-b text-[11px]"
+          style={{
+            borderColor: "var(--risk-high)",
+            backgroundColor: "var(--risk-high-soft)",
+            color: "var(--text-primary)",
+          }}
+        >
+          {contrastError}
+        </div>
+      )}
 
       <div
         className="p-3 flex items-center justify-center min-h-[340px] max-h-[calc(100vh-225px)] overflow-auto panel-scroll"
@@ -279,13 +373,19 @@ export function PageViewer({
         {renderedPage && (
           <div className="relative inline-block max-w-full border border-[var(--border-strong)] bg-white">
             <img
-              src={renderedPage.blobUrl}
-              alt={`Rendered PDF page ${currentPage}`}
+              src={isImage && contrastMode && contrastUrl ? contrastUrl : renderedPage.blobUrl}
+              alt={
+                isImage && contrastMode
+                  ? "Contrast view visual aid"
+                  : isImage
+                    ? "Rendered upright image preview"
+                    : `Rendered PDF page ${currentPage}`
+              }
               draggable={false}
               className="block max-h-[calc(100vh-258px)] w-auto max-w-full select-none"
             />
 
-            {showHighlights && refWidth > 0 && refHeight > 0 && (
+            {!isImage && showHighlights && refWidth > 0 && refHeight > 0 && (
               <div className="absolute inset-0 overflow-hidden">
                 {uniqueAreas.map((area) => {
                   const [rawX0, rawY0, rawX1, rawY1] = area.bbox;

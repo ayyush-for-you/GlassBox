@@ -7,6 +7,8 @@ export type FindingCategory =
   | "zero_width_or_bidi"
   | "hijack_phrase"
   | "text_under_black_box"
+  | "gps_location"
+  | "editor_metadata"
   | "metadata";
 
 export interface Finding {

@@ -3,6 +3,7 @@ import type { IndexedFinding, Severity } from "../types/scan";
 import { IconCheck, IconChevron } from "./Icons";
 
 interface FindingsPanelProps {
+  isImage: boolean;
   findings: IndexedFinding[];
   disclaimer: string;
   selectedFindingId: string | null;
@@ -44,12 +45,17 @@ function categoryLabel(category: IndexedFinding["category"]): string {
       return "Hijack phrase";
     case "text_under_black_box":
       return "Text under black box";
+    case "gps_location":
+      return "GPS location";
+    case "editor_metadata":
+      return "Editor metadata";
     case "metadata":
       return "Metadata";
   }
 }
 
 export function FindingsPanel({
+  isImage,
   findings,
   disclaimer,
   selectedFindingId,
@@ -100,6 +106,25 @@ export function FindingsPanel({
       </div>
 
       <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1">
+        {isImage && (
+          <div
+            role="note"
+            className="border rounded-[2px] px-2.5 py-2 space-y-1 text-[11px]"
+            style={{
+              borderColor: "var(--risk-medium)",
+              backgroundColor: "var(--risk-medium-soft)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <div className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--risk-medium)]">
+              Image scan scope (no OCR)
+            </div>
+            <p className="leading-snug">
+              Hidden text or AI commands visible inside an image are not checked yet. Missing metadata is never evidence that an image is unedited.
+            </p>
+          </div>
+        )}
+
         {findings.length === 0 && (
           <div
             className="border rounded-[2px] p-4 space-y-2"
@@ -128,7 +153,7 @@ export function FindingsPanel({
               backgroundColor: "var(--bg-elevated)",
             }}
           >
-            No hidden, tiny, off-page, blackout, or hijack text clues found. Expand Metadata below to inspect document fields.
+            No {isImage ? "GPS or editor metadata" : "hidden, tiny, off-page, blackout, or hijack text"} clues found. Expand Metadata below to inspect {isImage ? "image" : "document"} fields.
           </div>
         )}
 
