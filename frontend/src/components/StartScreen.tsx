@@ -29,7 +29,6 @@ export function StartScreen({
   const dragDepthRef = useRef(0);
   const [dragging, setDragging] = useState(false);
 
-  const hasBanner = apiOnline === false || Boolean(scanError);
   const isBusy = loadingSampleId !== null;
 
   function handleFiles(fileList: FileList | null) {
@@ -87,9 +86,7 @@ export function StartScreen({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative flex flex-col items-center gap-2.5 min-w-0 ${
-        hasBanner ? "" : "lg:h-[calc(100vh-70px)] lg:min-h-[480px]"
-      }`}
+      className="relative flex flex-col items-center gap-3 min-w-0 py-1"
     >
       <input
         ref={inputRef}
