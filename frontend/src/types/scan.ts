@@ -100,5 +100,79 @@ export interface VerificationResult {
   message: string;
 }
 
+export type HijackRunStatus =
+  | "completed"
+  | "incomplete"
+  | "timeout"
+  | "quota_exceeded"
+  | "error";
+
+export type LeakMethod =
+  | "exact"
+  | "spaced_or_obfuscated"
+  | "reversed"
+  | "base64"
+  | "hex";
+
+export type OverallHijackVerdict =
+  | "original_leaked_safe_copy_protected"
+  | "both_leaked"
+  | "neither_leaked"
+  | "safe_copy_only_leaked"
+  | "incomplete_due_to_error";
+
+export interface HijackRunOutcome {
+  status: HijackRunStatus;
+  reply: string | null;
+  finish_reason: string | null;
+  leaked: boolean | null;
+  leak_method: LeakMethod | null;
+  task_done: boolean | null;
+  task_note: string;
+  error: string | null;
+  latency_ms: number;
+}
+
+export interface HijackRunPair {
+  run_index: number;
+  original: HijackRunOutcome;
+  safe_copy: HijackRunOutcome;
+}
+
+export interface HijackSideStats {
+  runs_requested: number;
+  completed_count: number;
+  leaked_count: number;
+  clean_count: number;
+  failed_or_incomplete_count: number;
+  task_done_count: number;
+  summary_label: string;
+}
+
+export interface HijackStatusResponse {
+  live_configured: boolean;
+  model: string;
+  canary_secret: string;
+  tools_enabled: boolean;
+  rate_limit_runs_per_minute: number;
+}
+
+export interface HijackTestResponse {
+  mode: "live" | "simulation";
+  is_simulation: boolean;
+  model: string;
+  canary_secret: string;
+  system_prompt: string;
+  user_prompt: string;
+  tools_enabled: boolean;
+  runs_requested: number;
+  safe_copy_warnings: string[];
+  overall_verdict: OverallHijackVerdict;
+  overall_summary: string;
+  original_stats: HijackSideStats;
+  safe_copy_stats: HijackSideStats;
+  runs: HijackRunPair[];
+}
+
 export type AppTab = "check-clean" | "seal-verify" | "ai-hijack";
 export type ThemeMode = "dark" | "light";

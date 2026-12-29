@@ -12,7 +12,7 @@ interface HeaderProps {
 const TABS: { id: AppTab; label: string; ready: boolean }[] = [
   { id: "check-clean", label: "Check & Clean", ready: true },
   { id: "seal-verify", label: "Seal & Verify", ready: true },
-  { id: "ai-hijack", label: "AI Hijack Test", ready: false },
+  { id: "ai-hijack", label: "AI Hijack Test", ready: true },
 ];
 
 export function Header({

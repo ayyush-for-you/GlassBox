@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { checkHealth } from "./api/glassbox";
+import { AiHijackTest } from "./components/AiHijackTest";
 import { CheckAndClean } from "./components/CheckAndClean";
 import { Header } from "./components/Header";
-import { PlaceholderTab } from "./components/PlaceholderTab";
 import { SealAndVerify } from "./components/SealAndVerify";
 import { runThemeTransition } from "./hooks/useThemeTransition";
 import type { AppTab, ThemeMode } from "./types/scan";
@@ -84,14 +84,13 @@ export function App() {
         )}
 
         {activeTab === "ai-hijack" && (
-          <PlaceholderTab
-            title="AI Hijack Test"
-            description="Side-by-side canary secret testing comparing original PDFs against Safe Copies is planned for the next phase."
-            plannedItems={[
-              "Send the original PDF and the Safe Copy to a sandboxed test prompt with a dummy secret.",
-              "Record whether the dummy secret leaks before cleaning versus after cleaning.",
-              "Provide deterministic offline verification when no LLM key is configured.",
-            ]}
+          <AiHijackTest
+            apiOnline={apiOnline}
+            checkingHealth={checkingHealth}
+            onRetryHealth={() => {
+              void runHealthCheck();
+            }}
+            onApiStatusChange={setApiOnline}
           />
         )}
       </main>

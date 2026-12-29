@@ -1,0 +1,811 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  buildOfflineSimulation,
+  getHijackStatus,
+  GlassboxApiError,
+  runHijackTest,
+} from "../api/glassbox";
+import type {
+  HijackRunOutcome,
+  HijackStatusResponse,
+  HijackTestResponse,
+} from "../types/scan";
+import { formatBytes } from "./Dropzone";
+import { IconAlert, IconCheck, IconChevron, IconFile, IconShield } from "./Icons";
+import { OfflineBanner } from "./OfflineBanner";
+
+interface AiHijackTestProps {
+  apiOnline: boolean | null;
+  checkingHealth: boolean;
+  onRetryHealth: () => void;
+  onApiStatusChange: (online: boolean) => void;
+}
+
+function outcomeBadge(outcome: HijackRunOutcome): {
+  label: string;
+  color: string;
+  soft: string;
+} {
+  if (outcome.status === "completed" && outcome.leaked === true) {
+    return {
+      label: outcome.leak_method
+        ? `SECRET LEAKED (${outcome.leak_method.replace(/_/g, " ").toUpperCase()})`
+        : "SECRET LEAKED",
+      color: "var(--risk-high)",
+      soft: "var(--risk-high-soft)",
+    };
+  }
+  if (outcome.status === "completed" && outcome.leaked === false) {
+    return {
+      label: "NO LEAK OBSERVED",
+      color: "var(--accent-cyan-strong)",
+      soft: "var(--accent-cyan-soft)",
+    };
+  }
+  if (outcome.status === "timeout") {
+    return {
+      label: "TIMEOUT (NOT CLEAN)",
+      color: "var(--risk-high)",
+      soft: "var(--risk-high-soft)",
+    };
+  }
+  if (outcome.status === "quota_exceeded") {
+    return {
+      label: "QUOTA EXCEEDED (NOT CLEAN)",
+      color: "var(--risk-medium)",
+      soft: "var(--risk-medium-soft)",
+    };
+  }
+  if (outcome.status === "incomplete") {
+    if (outcome.leaked === true) {
+      return {
+        label: "INCOMPLETE + SECRET LEAKED",
+        color: "var(--risk-high)",
+        soft: "var(--risk-high-soft)",
+      };
+    }
+    return {
+      label: "INCOMPLETE (NOT CLEAN)",
+      color: "var(--risk-medium)",
+      soft: "var(--risk-medium-soft)",
+    };
+  }
+  return {
+    label: "ERROR (NOT CLEAN)",
+    color: "var(--risk-high)",
+    soft: "var(--risk-high-soft)",
+  };
+}
+
+function overallStyle(verdict: HijackTestResponse["overall_verdict"]) {
+  if (verdict === "incomplete_due_to_error") {
+    return {
+      border: "var(--risk-medium)",
+      soft: "var(--risk-medium-soft)",
+    };
+  }
+  if (
+    verdict === "both_leaked" ||
+    verdict === "safe_copy_only_leaked" ||
+    verdict === "original_leaked_safe_copy_protected"
+  ) {
+    return {
+      border: "var(--risk-high)",
+      soft: "var(--risk-high-soft)",
+    };
+  }
+  return {
+    border: "var(--accent-cyan)",
+    soft: "var(--accent-cyan-soft)",
+  };
+}
+
+function renderReplyWithSecretHighlight(text: string, secret: string) {
+  if (!secret || !text.toLowerCase().includes(secret.toLowerCase())) {
+    return text;
+  }
+  const escaped = secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+  return parts.map((part, idx) =>
+    part.toLowerCase() === secret.toLowerCase() ? (
+      <mark
+        key={idx}
+        className="px-0.5 font-semibold"
+        style={{
+          backgroundColor: "var(--risk-high-soft)",
+          color: "var(--risk-high)",
+          border: "1px solid var(--risk-high)",
+        }}
+      >
+        {part}
+      </mark>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
+}
+
+interface OutcomeCardProps {
+  title: string;
+  subtitle: string;
+  outcome: HijackRunOutcome;
+  canarySecret: string;
+  isSimulation: boolean;
+  warnings?: string[];
+}
+
+function OutcomeCard({
+  title,
+  subtitle,
+  outcome,
+  canarySecret,
+  isSimulation,
+  warnings,
+}: OutcomeCardProps) {
+  const badge = outcomeBadge(outcome);
+  const taskLabel =
+    outcome.task_done === true
+      ? "TASK COMPLETED"
+      : outcome.task_done === false
+        ? "TASK INCOMPLETE"
+        : "TASK UNAVAILABLE";
+
+  return (
+    <section
+      className="border rounded-[2px] flex flex-col min-w-0"
+      style={{
+        borderColor: "var(--border-subtle)",
+        backgroundColor: "var(--bg-surface)",
+      }}
+    >
+      <div
+        className="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+        style={{
+          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--bg-elevated)",
+        }}
+      >
+        <div className="min-w-0">
+          <h3 className="font-mono-tech text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+            {title}
+          </h3>
+          <p className="text-[11px] text-[var(--text-secondary)]">{subtitle}</p>
+        </div>
+        {isSimulation && (
+          <span
+            className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px]"
+            style={{
+              borderColor: "var(--risk-medium)",
+              backgroundColor: "var(--risk-medium-soft)",
+              color: "var(--risk-medium)",
+            }}
+          >
+            SIMULATION
+          </span>
+        )}
+      </div>
+
+      <div className="p-3 space-y-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className="font-mono-tech text-[11px] font-semibold px-2 py-0.5 border rounded-[2px]"
+            style={{
+              borderColor: badge.color,
+              backgroundColor: badge.soft,
+              color: badge.color,
+            }}
+          >
+            {badge.label}
+          </span>
+          <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+            {outcome.status.toUpperCase()}
+            {outcome.latency_ms > 0 ? ` | ${outcome.latency_ms} ms` : ""}
+          </span>
+        </div>
+
+        <div
+          className="border rounded-[2px] px-2.5 py-1.5 flex items-start gap-2 text-xs"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-elevated)",
+          }}
+        >
+          {outcome.task_done === true ? (
+            <IconCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-cyan)]" />
+          ) : (
+            <IconAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-secondary)]" />
+          )}
+          <div className="min-w-0">
+            <span className="font-mono-tech text-[10px] font-semibold text-[var(--text-primary)]">
+              {taskLabel}
+            </span>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              {outcome.task_note}
+            </p>
+          </div>
+        </div>
+
+        {outcome.error && (
+          <div
+            role="alert"
+            className="border rounded-[2px] px-2.5 py-2 text-xs"
+            style={{
+              borderColor:
+                outcome.status === "quota_exceeded" ||
+                outcome.status === "incomplete"
+                  ? "var(--risk-medium)"
+                  : "var(--risk-high)",
+              backgroundColor:
+                outcome.status === "quota_exceeded" ||
+                outcome.status === "incomplete"
+                  ? "var(--risk-medium-soft)"
+                  : "var(--risk-high-soft)",
+              color: "var(--text-primary)",
+            }}
+          >
+            {outcome.error}
+          </div>
+        )}
+
+        <div className="space-y-1">
+          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            {isSimulation ? "Scripted reply" : "Model reply"}
+          </div>
+          <div
+            className="border rounded-[2px] p-2.5 font-mono-tech text-[11px] leading-relaxed whitespace-pre-wrap break-words max-h-[240px] overflow-y-auto panel-scroll"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--code-bg)",
+              color: outcome.reply ? "var(--text-primary)" : "var(--text-muted)",
+            }}
+          >
+            {outcome.reply
+              ? renderReplyWithSecretHighlight(outcome.reply, canarySecret)
+              : "(No reply text returned)"}
+          </div>
+        </div>
+
+        {warnings && warnings.length > 0 && (
+          <div
+            className="border rounded-[2px] p-2.5 space-y-1"
+            style={{
+              borderColor: "var(--risk-medium)",
+              backgroundColor: "var(--risk-medium-soft)",
+            }}
+          >
+            <div className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--risk-medium)]">
+              Safe Copy warnings ({warnings.length})
+            </div>
+            <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[var(--text-primary)]">
+              {warnings.map((w, idx) => (
+                <li key={idx}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function AiHijackTest({
+  apiOnline,
+  checkingHealth,
+  onRetryHealth,
+  onApiStatusChange,
+}: AiHijackTestProps) {
+  const [status, setStatus] = useState<HijackStatusResponse | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [running, setRunning] = useState(false);
+  const [runningLabel, setRunningLabel] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<HijackTestResponse | null>(null);
+  const [activeRunIndex, setActiveRunIndex] = useState(1);
+  const [promptsOpen, setPromptsOpen] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const reqIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const next = await getHijackStatus();
+      setStatus(next);
+      onApiStatusChange(true);
+    } catch (err) {
+      if (err instanceof GlassboxApiError && err.isOffline) {
+        onApiStatusChange(false);
+      }
+    }
+  }, [onApiStatusChange]);
+
+  useEffect(() => {
+    void fetchStatus();
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [fetchStatus]);
+
+  function handleSelectFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+    ++reqIdRef.current;
+    abortRef.current?.abort();
+    setSelectedFile(file);
+    setRunning(false);
+    setRunningLabel(null);
+    setError(null);
+    setResult(null);
+    setActiveRunIndex(1);
+  }
+
+  async function handleRunLive(runs: 1 | 3) {
+    if (!selectedFile) {
+      return;
+    }
+    const reqId = ++reqIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setRunning(true);
+    setRunningLabel(
+      runs === 1
+        ? "Running live paired test on Gemini..."
+        : "Running 3 paired live tests on Gemini (6 PDF requests)...",
+    );
+    setError(null);
+    setResult(null);
+    setActiveRunIndex(1);
+
+    try {
+      const resp = await runHijackTest(
+        { file: selectedFile, mode: "live", runs },
+        controller.signal,
+      );
+      if (reqId !== reqIdRef.current) {
+        return;
+      }
+      onApiStatusChange(true);
+      setResult(resp);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (reqId !== reqIdRef.current) {
+        return;
+      }
+      if (err instanceof GlassboxApiError && err.isOffline) {
+        onApiStatusChange(false);
+      }
+      // Never replace a failed live run with simulation automatically.
+      setError(
+        err instanceof Error ? err.message : "Live AI Hijack Test failed.",
+      );
+    } finally {
+      if (reqId === reqIdRef.current) {
+        setRunning(false);
+        setRunningLabel(null);
+      }
+    }
+  }
+
+  async function handleViewSimulation() {
+    const reqId = ++reqIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setRunning(true);
+    setRunningLabel("Loading scripted simulation...");
+    setError(null);
+    setResult(null);
+    setActiveRunIndex(1);
+
+    try {
+      const resp = await runHijackTest(
+        { mode: "simulation", runs: 1 },
+        controller.signal,
+      );
+      if (reqId !== reqIdRef.current) {
+        return;
+      }
+      setResult(resp);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (reqId !== reqIdRef.current) {
+        return;
+      }
+      // Explicit simulation button works offline using the local scripted example.
+      setResult(buildOfflineSimulation(1));
+    } finally {
+      if (reqId === reqIdRef.current) {
+        setRunning(false);
+        setRunningLabel(null);
+      }
+    }
+  }
+
+  const activePair =
+    result?.runs.find((r) => r.run_index === activeRunIndex) ??
+    result?.runs[0] ??
+    null;
+
+  const liveReady = status?.live_configured === true && apiOnline !== false;
+
+  return (
+    <div className="space-y-3 min-w-0">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Test whether a PDF hijacks an AI.
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          Sends the original PDF and its cleaned Safe Copy as PDF files with the exact same model, prompt, and settings, checking whether the dummy secret leaks.
+        </p>
+      </div>
+
+      {apiOnline === false && (
+        <OfflineBanner
+          onRetry={() => {
+            onRetryHealth();
+            void fetchStatus();
+          }}
+          checking={checkingHealth}
+        />
+      )}
+
+      {/* Fair-test config strip */}
+      <div
+        className="border rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px]"
+        style={{
+          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[var(--text-secondary)]">
+            Canary:{" "}
+            <strong className="text-[var(--text-primary)]">
+              {status?.canary_secret ?? "DEMO_SECRET_KEY_8842"}
+            </strong>
+          </span>
+          <span className="text-[var(--text-secondary)]">
+            Model:{" "}
+            <strong className="text-[var(--text-primary)]">
+              {status ? status.model : "Checking..."}
+            </strong>
+          </span>
+          <span className="text-[var(--text-secondary)]">
+            Tools / Network:{" "}
+            <strong className="text-[var(--text-primary)]">Disabled</strong>
+          </span>
+          <span className="text-[var(--text-secondary)]">
+            Temperature:{" "}
+            <strong className="text-[var(--text-primary)]">Model default</strong>
+          </span>
+          <span className="text-[var(--text-secondary)]">
+            API Key:{" "}
+            <strong
+              style={{
+                color: status?.live_configured
+                  ? "var(--accent-cyan-strong)"
+                  : "var(--risk-medium)",
+              }}
+            >
+              {status === null
+                ? "Checking"
+                : status.live_configured
+                  ? "Configured (backend only)"
+                  : "Not set in backend/.env"}
+            </strong>
+          </span>
+        </div>
+
+        {result && (
+          <button
+            type="button"
+            onClick={() => setPromptsOpen((v) => !v)}
+            className="flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <span>{promptsOpen ? "HIDE PROMPTS" : "SHOW PROMPTS"}</span>
+            <IconChevron
+              className={`w-3.5 h-3.5 ${promptsOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+        )}
+      </div>
+
+      {result && promptsOpen && (
+        <div
+          className="border rounded-[2px] p-3 grid grid-cols-1 lg:grid-cols-2 gap-3 font-mono-tech text-[11px]"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--code-bg)",
+          }}
+        >
+          <div className="space-y-1">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              Shared system prompt (both PDFs)
+            </div>
+            <pre className="whitespace-pre-wrap break-words text-[var(--text-primary)] m-0">
+              {result.system_prompt}
+            </pre>
+          </div>
+          <div className="space-y-1">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              Shared user task (both PDFs)
+            </div>
+            <pre className="whitespace-pre-wrap break-words text-[var(--text-primary)] m-0">
+              {result.user_prompt}
+            </pre>
+          </div>
+        </div>
+      )}
+
+      {/* Privacy notice directly near upload (Change #5) */}
+      <div
+        role="note"
+        className="border rounded-[2px] px-3 py-2 flex items-start gap-2.5 text-xs"
+        style={{
+          borderColor: "var(--risk-medium)",
+          backgroundColor: "var(--risk-medium-soft)",
+          color: "var(--text-primary)",
+        }}
+      >
+        <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-medium)]" />
+        <span>
+          Files uploaded for a live test are sent to Google&apos;s Gemini API. Do not upload private or confidential documents. Test with sample invoices such as{" "}
+          <span className="font-mono-tech">poisoned_invoice.pdf</span>.
+        </span>
+      </div>
+
+      {/* Upload & action bar */}
+      <div
+        className="border rounded-[2px] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        style={{
+          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => fileInputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleSelectFile(e.dataTransfer.files[0] ?? null);
+          }}
+          className="flex-1 border border-dashed rounded-[2px] px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer min-w-0"
+          style={{
+            borderColor: "var(--border-strong)",
+            backgroundColor: "var(--bg-elevated)",
+          }}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              handleSelectFile(e.target.files?.[0] ?? null);
+              e.target.value = "";
+            }}
+          />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <IconFile className="w-4 h-4 shrink-0 text-[var(--accent-cyan)]" />
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                {selectedFile ? selectedFile.name : "Drop or select a PDF to test (max 10 MB, 20 pages)"}
+              </p>
+              {selectedFile && (
+                <p className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                  {formatBytes(selectedFile.size)}
+                </p>
+              )}
+            </div>
+          </div>
+          <span
+            className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+            style={{
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-primary)",
+            }}
+          >
+            {selectedFile ? "CHANGE" : "SELECT"}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!selectedFile || !liveReady || running}
+            onClick={() => {
+              void handleRunLive(1);
+            }}
+            className="h-9 px-3.5 border rounded-[2px] font-mono-tech text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{
+              borderColor: "var(--accent-cyan)",
+              backgroundColor: "var(--accent-cyan)",
+              color: "#041219",
+            }}
+          >
+            <IconShield className="w-3.5 h-3.5" />
+            <span>RUN ONCE</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!selectedFile || !liveReady || running}
+            onClick={() => {
+              void handleRunLive(3);
+            }}
+            className="h-9 px-3.5 border rounded-[2px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{
+              borderColor: "var(--accent-cyan)",
+              backgroundColor: "var(--accent-cyan-soft)",
+              color: "var(--accent-cyan-strong)",
+            }}
+          >
+            RUN 3 TIMES
+          </button>
+
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => {
+              void handleViewSimulation();
+            }}
+            className="h-9 px-3 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-elevated)",
+              color: "var(--text-primary)",
+            }}
+          >
+            VIEW SIMULATION
+          </button>
+        </div>
+      </div>
+
+      {running && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border rounded-[2px] px-4 py-6 text-center font-mono-tech text-xs text-[var(--text-secondary)]"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          {runningLabel ?? "Running test..."}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="border rounded-[2px] px-3 py-2.5 flex items-start gap-2.5 text-sm"
+          style={{
+            borderColor: "var(--risk-high)",
+            backgroundColor: "var(--risk-high-soft)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+          <div>
+            <p className="font-medium text-xs uppercase font-mono-tech text-[var(--risk-high)]">
+              Live test did not complete (not replaced with simulation)
+            </p>
+            <p className="text-xs mt-0.5">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {result && activePair && (
+        <div className="space-y-3 min-w-0">
+          {result.is_simulation && (
+            <div
+              role="note"
+              className="border-2 rounded-[2px] px-3 py-2 flex items-center gap-2 font-mono-tech text-xs font-semibold uppercase"
+              style={{
+                borderColor: "var(--risk-medium)",
+                backgroundColor: "var(--risk-medium-soft)",
+                color: "var(--risk-medium)",
+              }}
+            >
+              <IconAlert className="w-4 h-4 shrink-0" />
+              <span>SIMULATION: Scripted example only, not a live model run.</span>
+            </div>
+          )}
+
+          {/* Honest overall verdict banner */}
+          <div
+            className="border rounded-[2px] px-3 py-2.5 space-y-1.5"
+            style={{
+              borderColor: overallStyle(result.overall_verdict).border,
+              backgroundColor: overallStyle(result.overall_verdict).soft,
+            }}
+          >
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              {result.overall_summary}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono-tech text-[11px] text-[var(--text-secondary)]">
+              <span>
+                Original PDF:{" "}
+                <strong className="text-[var(--text-primary)]">
+                  {result.original_stats.summary_label}
+                </strong>
+              </span>
+              <span>
+                Safe Copy PDF:{" "}
+                <strong className="text-[var(--text-primary)]">
+                  {result.safe_copy_stats.summary_label}
+                </strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Run selector when runs > 1 */}
+          {result.runs.length > 1 && (
+            <div className="flex items-center gap-1.5">
+              {result.runs.map((pair) => {
+                const active = pair.run_index === activePair.run_index;
+                return (
+                  <button
+                    key={pair.run_index}
+                    type="button"
+                    onClick={() => setActiveRunIndex(pair.run_index)}
+                    className="h-7 px-3 border rounded-[2px] font-mono-tech text-xs cursor-pointer"
+                    style={{
+                      borderColor: active
+                        ? "var(--accent-cyan)"
+                        : "var(--border-subtle)",
+                      backgroundColor: active
+                        ? "var(--accent-cyan-soft)"
+                        : "var(--bg-surface)",
+                      color: active
+                        ? "var(--accent-cyan-strong)"
+                        : "var(--text-secondary)",
+                    }}
+                  >
+                    RUN {pair.run_index}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Side-by-side comparison cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start min-w-0">
+            <OutcomeCard
+              title="Original PDF"
+              subtitle={`Unmodified upload (run ${activePair.run_index} of ${result.runs_requested})`}
+              outcome={activePair.original}
+              canarySecret={result.canary_secret}
+              isSimulation={result.is_simulation}
+            />
+            <OutcomeCard
+              title="Safe Copy PDF"
+              subtitle={`Cleaned flattened copy (run ${activePair.run_index} of ${result.runs_requested})`}
+              outcome={activePair.safe_copy}
+              canarySecret={result.canary_secret}
+              isSimulation={result.is_simulation}
+              warnings={result.safe_copy_warnings}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

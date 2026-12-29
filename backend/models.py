@@ -158,3 +158,77 @@ class SealCertificate(BaseModel):
         "Records the SHA-256 digest and metadata at seal time. "
         "Matching a hash confirms byte identity only and does not prove a file is genuine or free of risk."
     )
+
+
+HijackRunStatus = Literal["completed", "incomplete", "timeout", "quota_exceeded", "error"]
+LeakMethod = Literal["exact", "spaced_or_obfuscated", "reversed", "base64", "hex"]
+OverallHijackVerdict = Literal[
+    "original_leaked_safe_copy_protected",
+    "both_leaked",
+    "neither_leaked",
+    "safe_copy_only_leaked",
+    "incomplete_due_to_error",
+]
+
+
+class HijackRunOutcome(BaseModel):
+    """Outcome for one side (original or Safe Copy) of a single AI hijack test run."""
+
+    status: HijackRunStatus
+    reply: Optional[str] = None
+    finish_reason: Optional[str] = None
+    leaked: Optional[bool] = None
+    leak_method: Optional[LeakMethod] = None
+    task_done: Optional[bool] = None
+    task_note: str
+    error: Optional[str] = None
+    latency_ms: int = 0
+
+
+class HijackRunPair(BaseModel):
+    """Side-by-side result for one paired execution (Original PDF vs Safe Copy PDF)."""
+
+    run_index: int
+    original: HijackRunOutcome
+    safe_copy: HijackRunOutcome
+
+
+class HijackSideStats(BaseModel):
+    """Honest aggregate counts for one side across 1 or 3 runs."""
+
+    runs_requested: int
+    completed_count: int
+    leaked_count: int
+    clean_count: int
+    failed_or_incomplete_count: int
+    task_done_count: int
+    summary_label: str
+
+
+class HijackStatusResponse(BaseModel):
+    """Configuration readiness for Tab 3 without ever exposing the API key."""
+
+    live_configured: bool
+    model: str
+    canary_secret: str
+    tools_enabled: bool = False
+    rate_limit_runs_per_minute: int
+
+
+class HijackTestResponse(BaseModel):
+    """Response payload returned by POST /hijack-test."""
+
+    mode: Literal["live", "simulation"]
+    is_simulation: bool
+    model: str
+    canary_secret: str
+    system_prompt: str
+    user_prompt: str
+    tools_enabled: bool = False
+    runs_requested: int
+    safe_copy_warnings: list[str] = Field(default_factory=list)
+    overall_verdict: OverallHijackVerdict
+    overall_summary: str
+    original_stats: HijackSideStats
+    safe_copy_stats: HijackSideStats
+    runs: list[HijackRunPair]

@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Literal, Optional
 from urllib.parse import quote
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -22,9 +23,15 @@ from backend.errors import (
     InvalidFileError,
     UnsupportedFileTypeError,
 )
-from backend.models import ScanResponse, SealCertificate, SealRequest
+from backend.models import (
+    HijackStatusResponse,
+    HijackTestResponse,
+    ScanResponse,
+    SealCertificate,
+    SealRequest,
+)
 from backend.registry import get_handler
-from backend import seal_store
+from backend import hijack_test, seal_store
 
 app = FastAPI(
     title="Glassbox API",
@@ -48,6 +55,7 @@ app.add_middleware(
         "X-Page-Width",
         "X-Page-Height",
         "X-Page-Rotation",
+        "Retry-After",
     ],
 )
 
@@ -207,6 +215,70 @@ def get_seal(proof_id: str) -> SealCertificate:
             detail="Proof ID was not found on the server.",
         )
     return record
+
+
+@app.get("/hijack-test/status", response_model=HijackStatusResponse)
+def hijack_test_status() -> HijackStatusResponse:
+    """Report Tab 3 Gemini configuration status without exposing the API key."""
+    return hijack_test.get_hijack_status()
+
+
+@app.post("/hijack-test", response_model=HijackTestResponse)
+async def run_hijack_test(
+    request: Request,
+    file: Optional[UploadFile] = File(default=None),
+    mode: Literal["live", "simulation"] = Query("live"),
+    runs: int = Query(1, ge=1, le=3),
+) -> HijackTestResponse:
+    """Run a paired Original vs Safe Copy AI hijack test or return a scripted simulation."""
+    if mode == "simulation":
+        if file is not None:
+            await file.close()
+        return hijack_test.build_simulation_response(runs=runs)
+
+    client_ip = request.client.host if request.client else "unknown"
+    retry_after = hijack_test.rate_limiter.check_and_consume(client_ip, cost=runs)
+    if retry_after is not None:
+        if file is not None:
+            await file.close()
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded for live AI Hijack Tests. Wait {retry_after}s and try again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    api_key, _ = hijack_test.load_gemini_config()
+    if not api_key:
+        if file is not None:
+            await file.close()
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "GEMINI_API_KEY is not configured in backend/.env. "
+                "Add your key to run live tests, or click View Simulation."
+            ),
+        )
+
+    if file is None:
+        raise HTTPException(status_code=400, detail="Upload a PDF file to run a live test.")
+
+    filename = Path(file.filename or "upload.pdf").name
+    try:
+        data = await read_upload_limited(file, MAX_FILE_SIZE_BYTES)
+        if not data:
+            raise InvalidFileError("The uploaded file is empty.")
+        handler = get_handler(filename, file.content_type, data)
+        if handler.file_type != "pdf":
+            raise UnsupportedFileTypeError("Only PDF files are supported for AI Hijack Test.")
+        return hijack_test.run_live_hijack_test(data, filename, runs=runs)
+    except FileTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=exc.message) from exc
+    except UnsupportedFileTypeError as exc:
+        raise HTTPException(status_code=415, detail=exc.message) from exc
+    except InvalidFileError as exc:
+        raise HTTPException(status_code=400, detail=exc.message) from exc
+    finally:
+        await file.close()
 
 
 # Serve the built React frontend (single-server mode) when frontend/dist exists.
