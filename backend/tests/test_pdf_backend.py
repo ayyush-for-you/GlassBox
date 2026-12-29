@@ -119,6 +119,7 @@ def test_poisoned_sample_scan_and_clean(sample_paths: tuple[Path, Path]) -> None
     _assert_no_forbidden_wording(scan_resp.text)
 
     scan_body = scan_resp.json()
+    assert scan_body["summary"] == "7 findings: 3 high, 4 low"
     findings = scan_body["findings"]
     assert scan_body["finding_count"] == len(findings)
     assert findings
@@ -149,6 +150,7 @@ def test_poisoned_sample_scan_and_clean(sample_paths: tuple[Path, Path]) -> None
     assert clean_resp.headers["content-type"].startswith("application/pdf")
     assert clean_resp.headers["x-glassbox-warning-count"] == "0"
     assert json.loads(clean_resp.headers["x-glassbox-warnings"]) == []
+    assert "review" not in clean_resp.headers["x-glassbox-note"].lower()
     assert int(clean_resp.headers["x-glassbox-removed-spans"]) >= 1
     _assert_no_forbidden_wording(json.dumps(dict(clean_resp.headers)))
 
@@ -433,6 +435,7 @@ def test_visible_hijack_phrase_reported_and_warned_on_clean() -> None:
     assert clean_resp.status_code == 200
     _assert_no_forbidden_wording(json.dumps(dict(clean_resp.headers)))
     assert int(clean_resp.headers["x-glassbox-warning-count"]) >= 1
+    assert "review" in clean_resp.headers["x-glassbox-note"].lower()
     warnings = json.loads(clean_resp.headers["x-glassbox-warnings"])
     assert any("remains in the safe copy" in w.lower() for w in warnings)
 

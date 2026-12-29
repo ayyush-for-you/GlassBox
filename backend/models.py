@@ -72,7 +72,7 @@ class CleanResult:
     warnings: list[str] = field(default_factory=list)
     note: str = (
         "Rebuilt as flattened page images with metadata, annotations, and attachments removed. "
-        "Visible content on the page is preserved; review any warnings before sharing."
+        "Visible content on the page is preserved."
     )
 
 

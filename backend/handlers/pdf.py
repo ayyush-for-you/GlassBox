@@ -1075,7 +1075,7 @@ def _build_redaction_rects_for_span(
 
 def _build_summary(findings: list[Finding]) -> str:
     if not findings:
-        return "No structural clues were observed in this PDF."
+        return "No known indicators found."
     high = sum(1 for f in findings if f.severity == "high")
     medium = sum(1 for f in findings if f.severity == "medium")
     low = sum(1 for f in findings if f.severity == "low")
@@ -1086,7 +1086,8 @@ def _build_summary(findings: list[Finding]) -> str:
         parts.append(f"{medium} medium")
     if low:
         parts.append(f"{low} low")
-    return f"Observed {len(findings)} structural clue(s) ({', '.join(parts)})."
+    noun = "finding" if len(findings) == 1 else "findings"
+    return f"{len(findings)} {noun}: {', '.join(parts)}"
 
 
 class PdfHandler(BaseFileHandler):
@@ -1189,6 +1190,12 @@ class PdfHandler(BaseFileHandler):
             doc.close()
 
         stem = Path(filename or "document.pdf").stem or "document"
+        note = (
+            "Rebuilt as flattened page images with metadata, annotations, and attachments removed. "
+            "Visible content on the page is preserved."
+        )
+        if warnings:
+            note += " Review the warnings below before sharing."
         return CleanResult(
             content=cleaned_bytes,
             media_type="application/pdf",
@@ -1196,6 +1203,7 @@ class PdfHandler(BaseFileHandler):
             page_count=page_count,
             removed_spans=removed_spans,
             warnings=warnings,
+            note=note,
         )
 
     def render_page(self, data: bytes, page_number: int, dpi: int = 130) -> RenderResult:

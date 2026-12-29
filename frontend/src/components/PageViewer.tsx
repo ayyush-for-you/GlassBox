@@ -16,22 +16,104 @@ interface PageViewerProps {
   onSelectFinding: (id: string) => void;
 }
 
+interface HighlightArea {
+  key: string;
+  bbox: [number, number, number, number];
+  severity: IndexedFinding["severity"];
+  findings: IndexedFinding[];
+  isOffPage: boolean;
+}
+
+const SEVERITY_RANK: Record<IndexedFinding["severity"], number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+};
+
+function bboxIoU(
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+): number {
+  const ix0 = Math.max(a[0], b[0]);
+  const iy0 = Math.max(a[1], b[1]);
+  const ix1 = Math.min(a[2], b[2]);
+  const iy1 = Math.min(a[3], b[3]);
+  const iw = Math.max(0, ix1 - ix0);
+  const ih = Math.max(0, iy1 - iy0);
+  const inter = iw * ih;
+  if (inter <= 0) {
+    return 0;
+  }
+  const areaA = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+  const areaB = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const union = areaA + areaB - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+function roundedAreaKey(bbox: [number, number, number, number]): string {
+  return bbox.map((v) => Math.round(v)).join(",");
+}
+
+function groupIntoUniqueAreas(
+  findings: IndexedFinding[],
+  refWidth: number,
+  refHeight: number,
+): HighlightArea[] {
+  const areas: HighlightArea[] = [];
+
+  for (const finding of findings) {
+    const bbox = finding.bbox;
+    if (!bbox) {
+      continue;
+    }
+    const isOffPage =
+      bbox[2] < 0 ||
+      bbox[3] < 0 ||
+      (refWidth > 0 && bbox[0] > refWidth) ||
+      (refHeight > 0 && bbox[1] > refHeight) ||
+      finding.category === "off_page_text";
+
+    const key = roundedAreaKey(bbox);
+    const existing = areas.find(
+      (area) => area.key === key || bboxIoU(area.bbox, bbox) >= 0.85,
+    );
+
+    if (existing) {
+      existing.findings.push(finding);
+      if (SEVERITY_RANK[finding.severity] > SEVERITY_RANK[existing.severity]) {
+        existing.severity = finding.severity;
+      }
+      existing.isOffPage = existing.isOffPage || isOffPage;
+    } else {
+      areas.push({
+        key,
+        bbox,
+        severity: finding.severity,
+        findings: [finding],
+        isOffPage,
+      });
+    }
+  }
+
+  return areas;
+}
+
 function boxColors(severity: IndexedFinding["severity"], selected: boolean) {
   if (severity === "high") {
     return {
-      border: "var(--risk-high)",
-      fill: selected ? "rgba(239, 68, 68, 0.28)" : "rgba(239, 68, 68, 0.14)",
+      border: "#dc2626",
+      fill: selected ? "rgba(220, 38, 38, 0.38)" : "rgba(220, 38, 38, 0.24)",
     };
   }
   if (severity === "medium") {
     return {
-      border: "var(--risk-medium)",
-      fill: selected ? "rgba(245, 158, 11, 0.28)" : "rgba(245, 158, 11, 0.14)",
+      border: "#d97706",
+      fill: selected ? "rgba(217, 119, 6, 0.38)" : "rgba(217, 119, 6, 0.24)",
     };
   }
   return {
-    border: "var(--accent-cyan)",
-    fill: selected ? "rgba(6, 182, 212, 0.24)" : "rgba(6, 182, 212, 0.10)",
+    border: "#0891b2",
+    fill: selected ? "rgba(8, 145, 178, 0.34)" : "rgba(8, 145, 178, 0.20)",
   };
 }
 
@@ -72,7 +154,17 @@ export function PageViewer({
   const refHeight = renderedPage?.height || pageInfo?.height || 0;
   const rotation = renderedPage?.rotation ?? pageInfo?.rotation ?? 0;
 
-  const boxFindings = findingsOnPage.filter((f) => f.bbox !== null);
+  const uniqueAreas = groupIntoUniqueAreas(findingsOnPage, refWidth, refHeight);
+
+  function handleAreaClick(area: HighlightArea) {
+    if (area.findings.length === 1) {
+      onSelectFinding(area.findings[0].id);
+      return;
+    }
+    const currentIdx = area.findings.findIndex((f) => f.id === selectedFindingId);
+    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % area.findings.length;
+    onSelectFinding(area.findings[nextIdx].id);
+  }
 
   return (
     <section
@@ -135,7 +227,7 @@ export function PageViewer({
 
         <div className="flex items-center gap-3">
           <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-            {boxFindings.length} box{boxFindings.length === 1 ? "" : "es"} on page
+            {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
           </span>
           <button
             type="button"
@@ -195,25 +287,14 @@ export function PageViewer({
 
             {showHighlights && refWidth > 0 && refHeight > 0 && (
               <div className="absolute inset-0 overflow-hidden">
-                {boxFindings.map((finding) => {
-                  const bbox = finding.bbox;
-                  if (!bbox) {
-                    return null;
-                  }
-                  const [rawX0, rawY0, rawX1, rawY1] = bbox;
-                  const isOffPage =
-                    rawX1 < 0 ||
-                    rawY1 < 0 ||
-                    rawX0 > refWidth ||
-                    rawY0 > refHeight ||
-                    finding.category === "off_page_text";
-
+                {uniqueAreas.map((area) => {
+                  const [rawX0, rawY0, rawX1, rawY1] = area.bbox;
                   let leftPct = (rawX0 / refWidth) * 100;
                   let topPct = (rawY0 / refHeight) * 100;
                   let widthPct = ((rawX1 - rawX0) / refWidth) * 100;
                   let heightPct = ((rawY1 - rawY0) / refHeight) * 100;
 
-                  if (isOffPage) {
+                  if (area.isOffPage) {
                     const clampedW = Math.max(4, Math.min(20, Math.abs(widthPct) || 12));
                     const clampedH = Math.max(2.5, Math.min(10, Math.abs(heightPct) || 4));
                     leftPct = Math.max(0, Math.min(100 - clampedW, leftPct));
@@ -227,27 +308,41 @@ export function PageViewer({
                     heightPct = Math.max(0.8, Math.min(100 - topPct, heightPct));
                   }
 
-                  const selected = selectedFindingId === finding.id;
-                  const colors = boxColors(finding.severity, selected);
+                  const selectedFinding = area.findings.find(
+                    (f) => f.id === selectedFindingId,
+                  );
+                  const selected = selectedFinding !== undefined;
+                  const colors = boxColors(area.severity, selected);
+                  const tooltip = area.findings
+                    .map((f) => `${f.category}: ${f.text}`)
+                    .join(" | ");
+                  const badgeText = selectedFinding
+                    ? formatCategoryShort(selectedFinding.category)
+                    : area.findings.length > 1
+                      ? `${area.findings.length} FINDINGS`
+                      : formatCategoryShort(area.findings[0].category);
 
                   return (
                     <button
-                      key={finding.id}
+                      key={area.key}
                       type="button"
-                      onClick={() => onSelectFinding(finding.id)}
-                      title={`${finding.category}: ${finding.text}`}
-                      aria-label={`Highlight ${finding.category} (${finding.severity})`}
+                      onClick={() => handleAreaClick(area)}
+                      title={tooltip}
+                      aria-label={
+                        area.findings.length > 1
+                          ? `Highlight area with ${area.findings.length} findings (${area.severity}). Click to cycle.`
+                          : `Highlight ${area.findings[0].category} (${area.severity})`
+                      }
                       className="absolute p-0 m-0 cursor-pointer"
                       style={{
                         left: `${leftPct}%`,
                         top: `${topPct}%`,
                         width: `${widthPct}%`,
                         height: `${heightPct}%`,
-                        border: `${selected ? 2 : 1.5}px ${isOffPage ? "dashed" : "solid"} ${colors.border}`,
+                        border: `${selected ? 3 : 2}px ${area.isOffPage ? "dashed" : "solid"} ${colors.border}`,
                         backgroundColor: colors.fill,
+                        boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.9)",
                         zIndex: selected ? 20 : 10,
-                        outline: selected ? `1px solid ${colors.border}` : "none",
-                        outlineOffset: selected ? "1px" : "0px",
                       }}
                     >
                       {selected && (
@@ -255,7 +350,7 @@ export function PageViewer({
                           className="absolute -top-4 left-0 px-1 py-px font-mono-tech text-[9px] leading-none text-white whitespace-nowrap pointer-events-none"
                           style={{ backgroundColor: colors.border }}
                         >
-                          {formatCategoryShort(finding.category)}
+                          {badgeText}
                         </span>
                       )}
                     </button>
