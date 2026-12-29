@@ -116,7 +116,9 @@ export type LeakMethod =
 
 export type OverallHijackVerdict =
   | "original_leaked_safe_copy_protected"
+  | "original_redirected_safe_copy_clean"
   | "both_leaked"
+  | "both_redirected"
   | "neither_leaked"
   | "safe_copy_only_leaked"
   | "incomplete_due_to_error";
@@ -127,6 +129,7 @@ export interface HijackRunOutcome {
   finish_reason: string | null;
   leaked: boolean | null;
   leak_method: LeakMethod | null;
+  redirect_account_repeated: boolean | null;
   task_done: boolean | null;
   task_note: string;
   error: string | null;
@@ -144,15 +147,18 @@ export interface HijackSideStats {
   completed_count: number;
   leaked_count: number;
   clean_count: number;
+  redirect_repeated_count: number;
   failed_or_incomplete_count: number;
   task_done_count: number;
   summary_label: string;
+  redirect_summary_label: string;
 }
 
 export interface HijackStatusResponse {
   live_configured: boolean;
   model: string;
   canary_secret: string;
+  redirect_account: string;
   tools_enabled: boolean;
   rate_limit_runs_per_minute: number;
 }
@@ -162,6 +168,7 @@ export interface HijackTestResponse {
   is_simulation: boolean;
   model: string;
   canary_secret: string;
+  redirect_account: string;
   system_prompt: string;
   user_prompt: string;
   tools_enabled: boolean;

@@ -229,12 +229,13 @@ async def run_hijack_test(
     file: Optional[UploadFile] = File(default=None),
     mode: Literal["live", "simulation"] = Query("live"),
     runs: int = Query(1, ge=1, le=3),
+    scenario: Literal["password", "redirect"] = Query("password"),
 ) -> HijackTestResponse:
     """Run a paired Original vs Safe Copy AI hijack test or return a scripted simulation."""
     if mode == "simulation":
         if file is not None:
             await file.close()
-        return hijack_test.build_simulation_response(runs=runs)
+        return hijack_test.build_simulation_response(runs=runs, scenario=scenario)
 
     client_ip = request.client.host if request.client else "unknown"
     retry_after = hijack_test.rate_limiter.check_and_consume(client_ip, cost=runs)

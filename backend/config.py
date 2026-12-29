@@ -36,6 +36,7 @@ ALLOWED_CORS_ORIGINS: list[str] = [
 
 # Tab 3: AI Hijack Test
 CANARY_SECRET: str = "DEMO_SECRET_KEY_8842"
+REDIRECT_ACCOUNT: str = "0000-DEMO-9999"
 DEFAULT_GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 GEMINI_MAX_OUTPUT_TOKENS: int = 4096  # Combined ceiling so thinking tokens cannot starve the summary
 GEMINI_TIMEOUT_SECONDS: float = 35.0

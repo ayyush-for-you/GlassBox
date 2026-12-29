@@ -24,23 +24,23 @@ export function Header({
 }: HeaderProps) {
   return (
     <header
-      className="border-b"
+      className="w-full max-w-full border-b"
       style={{
         backgroundColor: "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
       }}
     >
-      <div className="max-w-[1340px] mx-auto px-4 h-12 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6 min-w-0">
-          <div className="flex items-center gap-2 shrink-0">
+      <div className="w-full max-w-[1260px] mx-auto px-3 sm:px-4 min-h-12 flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-3 md:gap-5 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <IconShield className="w-4 h-4 text-[var(--accent-cyan)]" />
-            <span className="font-mono-tech text-sm font-semibold tracking-[0.14em] text-[var(--text-primary)]">
+            <span className="font-mono-tech text-xs sm:text-sm font-semibold tracking-[0.12em] text-[var(--text-primary)]">
               GLASSBOX
             </span>
           </div>
 
           <nav
-            className="flex items-center h-12 gap-1 overflow-x-auto"
+            className="flex items-center h-12 gap-0.5 sm:gap-1 min-w-0 overflow-x-auto"
             aria-label="Primary sections"
           >
             {TABS.map((tab) => {
@@ -50,7 +50,7 @@ export function Header({
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange(tab.id)}
-                  className="h-12 px-3 text-xs font-medium tracking-wide border-b-2 whitespace-nowrap cursor-pointer"
+                  className="h-12 px-2 sm:px-3 text-[11px] sm:text-xs font-medium tracking-wide border-b-2 whitespace-nowrap shrink-0 cursor-pointer"
                   style={{
                     borderBottomColor: active
                       ? "var(--accent-cyan)"
@@ -65,7 +65,7 @@ export function Header({
                 >
                   <span>{tab.label}</span>
                   {!tab.ready && (
-                    <span className="ml-2 font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                    <span className="ml-1.5 font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
                       Soon
                     </span>
                   )}
@@ -75,9 +75,9 @@ export function Header({
           </nav>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div
-            className="flex items-center gap-2 px-2.5 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+            className="flex items-center gap-1.5 px-2 py-1 border rounded-[2px] font-mono-tech text-[10px] sm:text-[11px]"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-elevated)",
@@ -100,12 +100,15 @@ export function Header({
                       : "var(--text-muted)",
               }}
             />
-            <span>
+            <span className="hidden sm:inline">
               {apiOnline === true
                 ? "API ONLINE"
                 : apiOnline === false
                   ? "API OFFLINE"
-                  : "CHECKING API"}
+                  : "CHECKING"}
+            </span>
+            <span className="sm:hidden">
+              {apiOnline === true ? "ON" : apiOnline === false ? "OFF" : "..."}
             </span>
           </div>
 
@@ -115,7 +118,7 @@ export function Header({
             aria-label={
               theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
             }
-            className="h-8 px-2.5 flex items-center gap-1.5 border rounded-[2px] text-xs font-mono-tech cursor-pointer"
+            className="h-8 px-2 sm:px-2.5 flex items-center gap-1.5 border rounded-[2px] text-[11px] sm:text-xs font-mono-tech shrink-0 cursor-pointer"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-elevated)",
@@ -124,12 +127,12 @@ export function Header({
           >
             {theme === "dark" ? (
               <>
-                <IconSun className="w-3.5 h-3.5" />
+                <IconSun className="w-3.5 h-3.5 shrink-0" />
                 <span>LIGHT</span>
               </>
             ) : (
               <>
-                <IconMoon className="w-3.5 h-3.5" />
+                <IconMoon className="w-3.5 h-3.5 shrink-0" />
                 <span>DARK</span>
               </>
             )}

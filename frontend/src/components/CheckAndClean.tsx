@@ -434,7 +434,7 @@ export function CheckAndClean({
             }}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] gap-4 items-start min-w-0">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-3 sm:gap-4 items-start min-w-0">
             <PageViewer
               currentPage={currentPage}
               pageCount={scanResult.page_count}

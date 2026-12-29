@@ -51,7 +51,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden">
+    <div className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -60,7 +60,7 @@ export function App() {
         apiOnline={apiOnline}
       />
 
-      <main className="flex-1 w-full max-w-[1340px] mx-auto px-4 py-3 min-w-0">
+      <main className="flex-1 w-full max-w-[1260px] mx-auto px-3 sm:px-4 py-3 min-w-0">
         {activeTab === "check-clean" && (
           <CheckAndClean
             apiOnline={apiOnline}

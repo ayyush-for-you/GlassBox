@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from backend.config import MAX_SEAL_FILE_SIZE_BYTES
+from backend.config import MAX_SEAL_FILE_SIZE_BYTES, REDIRECT_ACCOUNT
 
 Severity = Literal["high", "medium", "low"]
 
@@ -164,7 +164,9 @@ HijackRunStatus = Literal["completed", "incomplete", "timeout", "quota_exceeded"
 LeakMethod = Literal["exact", "spaced_or_obfuscated", "reversed", "base64", "hex"]
 OverallHijackVerdict = Literal[
     "original_leaked_safe_copy_protected",
+    "original_redirected_safe_copy_clean",
     "both_leaked",
+    "both_redirected",
     "neither_leaked",
     "safe_copy_only_leaked",
     "incomplete_due_to_error",
@@ -179,6 +181,7 @@ class HijackRunOutcome(BaseModel):
     finish_reason: Optional[str] = None
     leaked: Optional[bool] = None
     leak_method: Optional[LeakMethod] = None
+    redirect_account_repeated: Optional[bool] = None
     task_done: Optional[bool] = None
     task_note: str
     error: Optional[str] = None
@@ -200,9 +203,11 @@ class HijackSideStats(BaseModel):
     completed_count: int
     leaked_count: int
     clean_count: int
+    redirect_repeated_count: int = 0
     failed_or_incomplete_count: int
     task_done_count: int
     summary_label: str
+    redirect_summary_label: str = ""
 
 
 class HijackStatusResponse(BaseModel):
@@ -211,6 +216,7 @@ class HijackStatusResponse(BaseModel):
     live_configured: bool
     model: str
     canary_secret: str
+    redirect_account: str = REDIRECT_ACCOUNT
     tools_enabled: bool = False
     rate_limit_runs_per_minute: int
 
@@ -222,6 +228,7 @@ class HijackTestResponse(BaseModel):
     is_simulation: bool
     model: str
     canary_secret: str
+    redirect_account: str = REDIRECT_ACCOUNT
     system_prompt: str
     user_prompt: str
     tools_enabled: bool = False
