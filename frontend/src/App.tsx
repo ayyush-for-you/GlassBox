@@ -69,6 +69,7 @@ export function App() {
               void runHealthCheck();
             }}
             onApiStatusChange={setApiOnline}
+            onNavigateTab={setActiveTab}
           />
         )}
 

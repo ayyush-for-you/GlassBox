@@ -8,11 +8,13 @@ import {
   scanPdf,
 } from "../api/glassbox";
 import type {
+  AppTab,
   IndexedFinding,
   RenderedPage,
   ScanResponse,
   SealCertificate,
 } from "../types/scan";
+import { loadRealSampleFile, type RealSampleFile } from "../data/samples";
 import {
   countFindingsBySeverity,
   downloadCertificateJson,
@@ -25,12 +27,14 @@ import { IconAlert } from "./Icons";
 import { OfflineBanner } from "./OfflineBanner";
 import { PageViewer } from "./PageViewer";
 import { ScanLoader } from "./ScanLoader";
+import { StartScreen } from "./StartScreen";
 
 interface CheckAndCleanProps {
   apiOnline: boolean | null;
   checkingHealth: boolean;
   onRetryHealth: () => void;
   onApiStatusChange: (online: boolean) => void;
+  onNavigateTab: (tab: AppTab) => void;
 }
 
 export function CheckAndClean({
@@ -38,8 +42,10 @@ export function CheckAndClean({
   checkingHealth,
   onRetryHealth,
   onApiStatusChange,
+  onNavigateTab,
 }: CheckAndCleanProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
@@ -438,8 +444,42 @@ export function CheckAndClean({
     }
   }
 
+  async function handleLoadSample(sample: RealSampleFile) {
+    setLoadingSampleId(sample.id);
+    setScanError(null);
+    try {
+      const file = await loadRealSampleFile(sample);
+      setLoadingSampleId(null);
+      await handleSelectFile(file);
+    } catch (err) {
+      setLoadingSampleId(null);
+      setScanError(
+        err instanceof Error ? err.message : "Failed to load sample file.",
+      );
+    }
+  }
+
   const isImage = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
   const statusKey = `${cleanSummary ?? ""}|${cleanError ?? ""}|${cleanWarnings.length}|${safeCopyCert?.proof_id ?? ""}|${safeCopySealError ?? ""}`;
+
+  if (!scanResult && !scanning) {
+    return (
+      <StartScreen
+        apiOnline={apiOnline}
+        checkingHealth={checkingHealth}
+        scanError={scanError}
+        loadingSampleId={loadingSampleId}
+        onRetryHealth={onRetryHealth}
+        onSelectFile={(file) => {
+          void handleSelectFile(file);
+        }}
+        onLoadSample={(sample) => {
+          void handleLoadSample(sample);
+        }}
+        onNavigateTab={onNavigateTab}
+      />
+    );
+  }
 
   return (
     <div className="space-y-2.5 min-w-0">
