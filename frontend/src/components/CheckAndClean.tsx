@@ -635,7 +635,7 @@ export function CheckAndClean({
               apiOnline === false
                 ? "lg:h-[calc(100vh-158px)]"
                 : "lg:h-[calc(100vh-68px)]"
-            } lg:min-h-[420px]`}
+            } lg:min-h-[360px]`}
           >
             <PageViewer
               file={selectedFile}

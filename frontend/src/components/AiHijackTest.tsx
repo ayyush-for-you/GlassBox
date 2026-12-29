@@ -5,6 +5,7 @@ import {
   GlassboxApiError,
   runHijackTest,
 } from "../api/glassbox";
+import { HIJACK_SAMPLES, loadRealSampleFile, type RealSampleFile } from "../data/samples";
 import type {
   HijackRunOutcome,
   HijackStatusResponse,
@@ -419,6 +420,7 @@ export function AiHijackTest({
   const [simScenario, setSimScenario] = useState<"password" | "redirect">(
     "password",
   );
+  const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const reqIdRef = useRef(0);
@@ -455,6 +457,22 @@ export function AiHijackTest({
     setError(null);
     setResult(null);
     setActiveRunIndex(1);
+  }
+
+  async function handleLoadSample(sample: RealSampleFile) {
+    setLoadingSampleId(sample.id);
+    setError(null);
+    try {
+      const file = await loadRealSampleFile(sample);
+      setLoadingSampleId(null);
+      // Only load the PDF into the upload slot; never start a live Gemini run automatically.
+      handleSelectFile(file);
+    } catch (err) {
+      setLoadingSampleId(null);
+      setError(
+        err instanceof Error ? err.message : "Failed to load sample PDF.",
+      );
+    }
   }
 
   async function handleRunLive(runs: 1 | 3) {
@@ -552,6 +570,12 @@ export function AiHijackTest({
     null;
 
   const liveReady = status?.live_configured === true && apiOnline !== false;
+  const runDisabled = !selectedFile || !liveReady || running;
+  const runDisabledTitle = !selectedFile
+    ? "Select a PDF first"
+    : !liveReady
+      ? "Gemini API key is not configured or server is offline"
+      : undefined;
 
   return (
     <div className="space-y-3 min-w-0 max-w-full">
@@ -711,119 +735,260 @@ export function AiHijackTest({
 
       {/* Upload & action bar */}
       <div
-        className="border rounded-[2px] p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3 min-w-0"
+        className="border rounded-[4px] p-3 space-y-2.5 min-w-0"
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-surface)",
         }}
       >
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => fileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 min-w-0">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
               e.preventDefault();
-              fileInputRef.current?.click();
-            }
-          }}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            handleSelectFile(e.dataTransfer.files[0] ?? null);
-          }}
-          className="flex-1 border border-dashed rounded-[2px] px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer min-w-0"
-          style={{
-            borderColor: "var(--border-strong)",
-            backgroundColor: "var(--bg-elevated)",
-          }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            className="hidden"
-            onChange={(e) => {
-              handleSelectFile(e.target.files?.[0] ?? null);
-              e.target.value = "";
+              handleSelectFile(e.dataTransfer.files[0] ?? null);
             }}
-          />
-          <div className="flex items-center gap-2.5 min-w-0">
-            <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                {selectedFile ? selectedFile.name : "Drop or select a PDF to test (max 10 MB, 20 pages)"}
-              </p>
-              {selectedFile && (
-                <p className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-                  {formatBytes(selectedFile.size)}
-                </p>
-              )}
-            </div>
-          </div>
-          <span
-            className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
-            style={{
-              borderColor: "var(--border-strong)",
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {selectedFile ? "CHANGE" : "SELECT"}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={!selectedFile || !liveReady || running}
-            onClick={() => {
-              void handleRunLive(1);
-            }}
-            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-            style={{
-              borderColor: "var(--btn-primary-border)",
-              backgroundColor: "var(--btn-primary-bg)",
-              color: "var(--btn-primary-fg)",
-            }}
-          >
-            <IconShield className="w-3.5 h-3.5 shrink-0" />
-            <span>RUN ONCE</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!selectedFile || !liveReady || running}
-            onClick={() => {
-              void handleRunLive(3);
-            }}
-            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-            style={{
-              borderColor: "var(--accent)",
-              backgroundColor: "var(--accent-soft)",
-              color: "var(--accent-strong)",
-            }}
-          >
-            RUN 3 TIMES
-          </button>
-
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => {
-              void handleViewSimulation(simScenario);
-            }}
-            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="flex-1 border border-dashed rounded-[4px] px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer min-w-0 hover:border-[var(--accent)]"
             style={{
               borderColor: "var(--border-strong)",
               backgroundColor: "var(--bg-elevated)",
-              color: "var(--text-primary)",
             }}
           >
-            VIEW SIMULATION
-          </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                handleSelectFile(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                  {selectedFile ? selectedFile.name : "Drop or select a PDF to test (max 10 MB, 20 pages)"}
+                </p>
+                {selectedFile && (
+                  <p className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                    {formatBytes(selectedFile.size)}
+                  </p>
+                )}
+              </div>
+            </div>
+            <span
+              className="shrink-0 px-2 py-1 border rounded-[3px] font-mono-tech text-[11px]"
+              style={{
+                borderColor: "var(--border-strong)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {selectedFile ? "CHANGE" : "SELECT"}
+            </span>
+          </div>
+
+          <div className="flex flex-col items-start xl:items-end gap-1 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={runDisabled}
+                title={runDisabledTitle}
+                onClick={() => {
+                  void handleRunLive(1);
+                }}
+                className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                style={
+                  runDisabled
+                    ? {
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-elevated)",
+                        color: "var(--text-muted)",
+                        opacity: 0.7,
+                      }
+                    : {
+                        borderColor: "var(--btn-primary-border)",
+                        backgroundColor: "var(--btn-primary-bg)",
+                        color: "var(--btn-primary-fg)",
+                      }
+                }
+              >
+                <IconShield className="w-3.5 h-3.5 shrink-0" />
+                <span>RUN ONCE</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={runDisabled}
+                title={runDisabledTitle}
+                onClick={() => {
+                  void handleRunLive(3);
+                }}
+                className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                style={
+                  runDisabled
+                    ? {
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-elevated)",
+                        color: "var(--text-muted)",
+                        opacity: 0.7,
+                      }
+                    : {
+                        borderColor: "var(--accent)",
+                        backgroundColor: "var(--accent-soft)",
+                        color: "var(--accent-strong)",
+                      }
+                }
+              >
+                RUN 3 TIMES
+              </button>
+
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => {
+                  void handleViewSimulation(simScenario);
+                }}
+                className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-elevated)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                VIEW SIMULATION
+              </button>
+            </div>
+            {!selectedFile && (
+              <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+                Select a PDF first
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Real sample PDF loaders (do not start a live run) */}
+        <div
+          className="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Load real sample
+            </span>
+            {HIJACK_SAMPLES.map((sample) => {
+              const loadingThis = loadingSampleId === sample.id;
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  disabled={running || loadingSampleId !== null}
+                  onClick={() => {
+                    void handleLoadSample(sample);
+                  }}
+                  className="h-7 px-2.5 border rounded-[4px] flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-[var(--accent)]"
+                  style={{
+                    borderColor:
+                      selectedFile?.name === sample.filename
+                        ? "var(--accent)"
+                        : "var(--border-strong)",
+                    backgroundColor: "var(--bg-elevated)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <span className="text-[11px] font-medium whitespace-nowrap">
+                    {loadingThis ? "Loading..." : sample.label}
+                  </span>
+                  <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                    {sample.filename}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+            Loads the PDF only. Does not start a live run.
+          </span>
         </div>
       </div>
+
+      {!result && !running && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-stretch min-w-0 max-w-full">
+          <section
+            aria-label="Original PDF result"
+            className="border rounded-[4px] flex flex-col min-w-0 overflow-hidden"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-surface)",
+            }}
+          >
+            <div
+              className="px-3 py-2 border-b"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-elevated)",
+              }}
+            >
+              <h3 className="font-mono-tech text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+                Original PDF
+              </h3>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Unmodified upload
+              </p>
+            </div>
+            <div className="p-6 flex-1 min-h-[172px] flex flex-col items-center justify-center text-center gap-1">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Not run yet
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] max-w-xs">
+                Select a PDF and click Run once, Run 3 times, or View simulation.
+              </p>
+            </div>
+          </section>
+
+          <section
+            aria-label="Safe Copy PDF result"
+            className="border rounded-[4px] flex flex-col min-w-0 overflow-hidden"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-surface)",
+            }}
+          >
+            <div
+              className="px-3 py-2 border-b"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-elevated)",
+              }}
+            >
+              <h3 className="font-mono-tech text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+                Safe Copy PDF
+              </h3>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Cleaned flattened copy
+              </p>
+            </div>
+            <div className="p-6 flex-1 min-h-[172px] flex flex-col items-center justify-center text-center gap-1">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Not run yet
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] max-w-xs">
+                The cleaned copy runs with the exact same model and prompt.
+              </p>
+            </div>
+          </section>
+        </div>
+      )}
 
       {running && (
         <div

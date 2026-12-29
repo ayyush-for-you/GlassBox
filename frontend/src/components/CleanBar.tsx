@@ -183,7 +183,7 @@ export function CleanActionFooter({
           type="button"
           onClick={onDownloadClean}
           disabled={disabled || cleaning}
-          className="flex-1 min-w-[165px] h-9 px-3 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          className="flex-1 min-w-[138px] h-9 px-2.5 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
           style={{
             borderColor: "var(--btn-primary-border)",
             backgroundColor: "var(--btn-primary-bg)",
@@ -199,7 +199,7 @@ export function CleanActionFooter({
             type="button"
             onClick={onSealSafeCopy}
             disabled={disabled || sealingSafeCopy}
-            className="flex-1 min-w-[155px] h-9 px-3 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            className="flex-1 min-w-[138px] h-9 px-2.5 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
             style={{
               borderColor: "var(--border-strong)",
               backgroundColor: "var(--bg-elevated)",

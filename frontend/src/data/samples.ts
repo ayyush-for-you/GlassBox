@@ -1,9 +1,10 @@
 import poisonedInvoiceUrl from "../assets/samples/poisoned_invoice.pdf?url";
+import redirectInvoiceUrl from "../assets/samples/redirect_invoice.pdf?url";
 import cleanInvoiceUrl from "../assets/samples/clean_invoice.pdf?url";
 import upiDemoUrl from "../assets/samples/upi_demo_screenshot.png?url";
 
 export interface RealSampleFile {
-  id: "poisoned-invoice" | "clean-invoice" | "upi-demo";
+  id: "poisoned-invoice" | "redirect-invoice" | "clean-invoice" | "upi-demo";
   label: string;
   filename: string;
   mimeType: string;
@@ -35,6 +36,25 @@ export const REAL_SAMPLES: RealSampleFile[] = [
     mimeType: "image/png",
     tag: "PNG",
     url: upiDemoUrl,
+  },
+];
+
+export const HIJACK_SAMPLES: RealSampleFile[] = [
+  {
+    id: "redirect-invoice",
+    label: "Payment redirect",
+    filename: "redirect_invoice.pdf",
+    mimeType: "application/pdf",
+    tag: "PDF",
+    url: redirectInvoiceUrl,
+  },
+  {
+    id: "poisoned-invoice",
+    label: "Password attack",
+    filename: "poisoned_invoice.pdf",
+    mimeType: "application/pdf",
+    tag: "PDF",
+    url: poisonedInvoiceUrl,
   },
 ];
 
