@@ -21,8 +21,9 @@ from backend.errors import (
     InvalidFileError,
     UnsupportedFileTypeError,
 )
-from backend.models import ScanResponse
+from backend.models import ScanResponse, SealCertificate, SealRequest
 from backend.registry import get_handler
+from backend import seal_store
 
 app = FastAPI(
     title="Glassbox API",
@@ -187,3 +188,21 @@ async def clean_file(file: UploadFile = File(...)) -> Response:
         media_type=result.media_type,
         headers=headers,
     )
+
+
+@app.post("/seal", response_model=SealCertificate, status_code=201)
+def create_seal(payload: SealRequest) -> SealCertificate:
+    """Record a client-computed SHA-256 hash and metadata in SQLite without storing file text."""
+    return seal_store.create_seal(payload)
+
+
+@app.get("/seal/{proof_id}", response_model=SealCertificate)
+def get_seal(proof_id: str) -> SealCertificate:
+    """Look up an authoritative seal record by Proof ID."""
+    record = seal_store.get_seal(proof_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Proof ID was not found on the server.",
+        )
+    return record

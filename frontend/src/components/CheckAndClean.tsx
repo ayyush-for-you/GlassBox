@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   cleanPdf,
+  createSeal,
   GlassboxApiError,
   renderPdfPage,
   scanPdf,
@@ -9,7 +10,13 @@ import type {
   IndexedFinding,
   RenderedPage,
   ScanResponse,
+  SealCertificate,
 } from "../types/scan";
+import {
+  countFindingsBySeverity,
+  downloadCertificateJson,
+  hashFileSha256,
+} from "../utils/hash";
 import { CleanBar } from "./CleanBar";
 import { Dropzone } from "./Dropzone";
 import { FindingsPanel } from "./FindingsPanel";
@@ -48,11 +55,17 @@ export function CheckAndClean({
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [cleanSummary, setCleanSummary] = useState<string | null>(null);
 
+  const [cleanedFile, setCleanedFile] = useState<File | null>(null);
+  const [sealingSafeCopy, setSealingSafeCopy] = useState(false);
+  const [safeCopyCert, setSafeCopyCert] = useState<SealCertificate | null>(null);
+  const [safeCopySealError, setSafeCopySealError] = useState<string | null>(null);
+
   // Monotonic request ID + AbortControllers guarantee late responses from old files are ignored.
   const requestIdRef = useRef(0);
   const scanAbortRef = useRef<AbortController | null>(null);
   const renderAbortRef = useRef<AbortController | null>(null);
   const cleanAbortRef = useRef<AbortController | null>(null);
+  const sealAbortRef = useRef<AbortController | null>(null);
   const pageImagesRef = useRef<Record<number, RenderedPage>>({});
 
   function revokeAllPageUrls() {
@@ -67,6 +80,7 @@ export function CheckAndClean({
       scanAbortRef.current?.abort();
       renderAbortRef.current?.abort();
       cleanAbortRef.current?.abort();
+      sealAbortRef.current?.abort();
       revokeAllPageUrls();
     };
   }, []);
@@ -75,6 +89,7 @@ export function CheckAndClean({
     scanAbortRef.current?.abort();
     renderAbortRef.current?.abort();
     cleanAbortRef.current?.abort();
+    sealAbortRef.current?.abort();
     revokeAllPageUrls();
 
     setScanResult(null);
@@ -88,6 +103,10 @@ export function CheckAndClean({
     setCleanWarnings([]);
     setCleanError(null);
     setCleanSummary(null);
+    setCleanedFile(null);
+    setSealingSafeCopy(false);
+    setSafeCopyCert(null);
+    setSafeCopySealError(null);
   }
 
   async function fetchAndCachePage(
@@ -234,6 +253,11 @@ export function CheckAndClean({
     setCleanError(null);
     setCleanWarnings([]);
     setCleanSummary(null);
+    sealAbortRef.current?.abort();
+    setCleanedFile(null);
+    setSealingSafeCopy(false);
+    setSafeCopyCert(null);
+    setSafeCopySealError(null);
 
     try {
       const cleaned = await cleanPdf(selectedFile, controller.signal);
@@ -241,6 +265,11 @@ export function CheckAndClean({
         return;
       }
       onApiStatusChange(true);
+
+      const safeFile = new File([cleaned.blob], cleaned.filename, {
+        type: "application/pdf",
+      });
+      setCleanedFile(safeFile);
 
       const url = URL.createObjectURL(cleaned.blob);
       const link = document.createElement("a");
@@ -271,6 +300,65 @@ export function CheckAndClean({
     } finally {
       if (reqId === requestIdRef.current) {
         setCleaning(false);
+      }
+    }
+  }
+
+  async function handleSealSafeCopy() {
+    if (!cleanedFile) {
+      return;
+    }
+    const reqId = requestIdRef.current;
+    sealAbortRef.current?.abort();
+    const controller = new AbortController();
+    sealAbortRef.current = controller;
+
+    setSealingSafeCopy(true);
+    setSafeCopySealError(null);
+    setSafeCopyCert(null);
+
+    try {
+      // Scan the Safe Copy to record its actual finding counts, then hash locally in browser.
+      const safeScan = await scanPdf(cleanedFile, controller.signal);
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+      const counts = countFindingsBySeverity(safeScan.findings);
+      const sha256 = await hashFileSha256(cleanedFile);
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+      const cert = await createSeal(
+        {
+          sha256,
+          filename: cleanedFile.name,
+          size_bytes: cleanedFile.size,
+          finding_counts: counts,
+        },
+        controller.signal,
+      );
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+      onApiStatusChange(true);
+      setSafeCopyCert(cert);
+      downloadCertificateJson(cert);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+      if (err instanceof GlassboxApiError && err.isOffline) {
+        onApiStatusChange(false);
+      }
+      setSafeCopySealError(
+        err instanceof Error ? err.message : "Failed to seal Safe Copy.",
+      );
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setSealingSafeCopy(false);
       }
     }
   }
@@ -334,8 +422,15 @@ export function CheckAndClean({
             warnings={cleanWarnings}
             cleanError={cleanError}
             cleanSummary={cleanSummary}
+            canSealSafeCopy={cleanedFile !== null}
+            sealingSafeCopy={sealingSafeCopy}
+            safeCopyCert={safeCopyCert}
+            safeCopySealError={safeCopySealError}
             onDownloadClean={() => {
               void handleDownloadClean();
+            }}
+            onSealSafeCopy={() => {
+              void handleSealSafeCopy();
             }}
           />
 

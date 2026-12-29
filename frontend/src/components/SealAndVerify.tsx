@@ -1,0 +1,873 @@
+import { useEffect, useRef, useState } from "react";
+import { createSeal, GlassboxApiError, lookupSeal } from "../api/glassbox";
+import type { SealCertificate, VerificationResult } from "../types/scan";
+import {
+  downloadCertificateJson,
+  formatUtcTimestamp,
+  hashFileSha256,
+  validateSealFileSize,
+} from "../utils/hash";
+import {
+  evaluateVerification,
+  parseCertificateFileText,
+  type ServerLookupOutcome,
+} from "../utils/verifyProof";
+import { formatBytes } from "./Dropzone";
+import { IconAlert, IconCheck, IconDownload, IconFile, IconShield } from "./Icons";
+import { OfflineBanner } from "./OfflineBanner";
+
+interface SealAndVerifyProps {
+  apiOnline: boolean | null;
+  checkingHealth: boolean;
+  onRetryHealth: () => void;
+  onApiStatusChange: (online: boolean) => void;
+}
+
+function verdictStyle(status: VerificationResult["status"]) {
+  if (status === "HASH MATCH") {
+    return {
+      border: "var(--accent-cyan)",
+      soft: "var(--accent-cyan-soft)",
+      text: "var(--accent-cyan-strong)",
+    };
+  }
+  if (status === "PROOF NOT FOUND") {
+    return {
+      border: "var(--risk-medium)",
+      soft: "var(--risk-medium-soft)",
+      text: "var(--risk-medium)",
+    };
+  }
+  return {
+    border: "var(--risk-high)",
+    soft: "var(--risk-high-soft)",
+    text: "var(--risk-high)",
+  };
+}
+
+export function SealAndVerify({
+  apiOnline,
+  checkingHealth,
+  onRetryHealth,
+  onApiStatusChange,
+}: SealAndVerifyProps) {
+  // SEAL state
+  const [sealFile, setSealFile] = useState<File | null>(null);
+  const [sealHash, setSealHash] = useState<string | null>(null);
+  const [hashingSeal, setHashingSeal] = useState(false);
+  const [sealing, setSealing] = useState(false);
+  const [sealError, setSealError] = useState<string | null>(null);
+  const [sealCert, setSealCert] = useState<SealCertificate | null>(null);
+  const [copiedProofId, setCopiedProofId] = useState(false);
+
+  const sealFileInputRef = useRef<HTMLInputElement | null>(null);
+  const sealReqIdRef = useRef(0);
+  const sealAbortRef = useRef<AbortController | null>(null);
+
+  // VERIFY state
+  const [verifyFile, setVerifyFile] = useState<File | null>(null);
+  const [verifyFileError, setVerifyFileError] = useState<string | null>(null);
+  const [verifyCertFile, setVerifyCertFile] = useState<File | null>(null);
+  const [parsedCert, setParsedCert] = useState<SealCertificate | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<VerificationResult | null>(null);
+
+  const verifyFileInputRef = useRef<HTMLInputElement | null>(null);
+  const verifyCertInputRef = useRef<HTMLInputElement | null>(null);
+  const verifyReqIdRef = useRef(0);
+  const certReqIdRef = useRef(0);
+  const verifyAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      sealAbortRef.current?.abort();
+      verifyAbortRef.current?.abort();
+    };
+  }, []);
+
+  async function handleSelectSealFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+    const reqId = ++sealReqIdRef.current;
+    sealAbortRef.current?.abort();
+    setSealFile(file);
+    setSealHash(null);
+    setSealCert(null);
+    setSealError(null);
+    setSealing(false);
+    setCopiedProofId(false);
+
+    const sizeErr = validateSealFileSize(file.size);
+    if (sizeErr) {
+      setHashingSeal(false);
+      setSealError(sizeErr);
+      return;
+    }
+
+    setHashingSeal(true);
+    try {
+      const digest = await hashFileSha256(file);
+      if (reqId !== sealReqIdRef.current) {
+        return;
+      }
+      setSealHash(digest);
+    } catch (err) {
+      if (reqId !== sealReqIdRef.current) {
+        return;
+      }
+      setSealError(
+        err instanceof Error ? err.message : "Could not hash file locally.",
+      );
+    } finally {
+      if (reqId === sealReqIdRef.current) {
+        setHashingSeal(false);
+      }
+    }
+  }
+
+  async function handleCreateSeal() {
+    if (!sealFile || !sealHash) {
+      return;
+    }
+    const reqId = sealReqIdRef.current;
+    sealAbortRef.current?.abort();
+    const controller = new AbortController();
+    sealAbortRef.current = controller;
+
+    setSealing(true);
+    setSealError(null);
+    setSealCert(null);
+    setCopiedProofId(false);
+
+    try {
+      const cert = await createSeal(
+        {
+          sha256: sealHash,
+          filename: sealFile.name,
+          size_bytes: sealFile.size,
+          finding_counts: null,
+        },
+        controller.signal,
+      );
+      if (reqId !== sealReqIdRef.current) {
+        return;
+      }
+      onApiStatusChange(true);
+      setSealCert(cert);
+      downloadCertificateJson(cert);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (reqId !== sealReqIdRef.current) {
+        return;
+      }
+      if (err instanceof GlassboxApiError && err.isOffline) {
+        onApiStatusChange(false);
+      }
+      setSealError(
+        err instanceof Error ? err.message : "Failed to save seal on server.",
+      );
+    } finally {
+      if (reqId === sealReqIdRef.current) {
+        setSealing(false);
+      }
+    }
+  }
+
+  async function handleCopyProofId(proofId: string) {
+    try {
+      await navigator.clipboard.writeText(proofId);
+      setCopiedProofId(true);
+      window.setTimeout(() => setCopiedProofId(false), 1800);
+    } catch {
+      // Clipboard may be restricted; Proof ID remains selectable on screen.
+    }
+  }
+
+  async function runVerify(file: File, cert: SealCertificate) {
+    const reqId = ++verifyReqIdRef.current;
+    verifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    verifyAbortRef.current = controller;
+
+    setVerifying(true);
+    setVerifyError(null);
+    setVerifyResult(null);
+
+    try {
+      const localSha256 = await hashFileSha256(file);
+      if (reqId !== verifyReqIdRef.current) {
+        return;
+      }
+
+      let lookup: ServerLookupOutcome;
+      try {
+        const record = await lookupSeal(cert.proof_id, controller.signal);
+        if (reqId !== verifyReqIdRef.current) {
+          return;
+        }
+        onApiStatusChange(true);
+        lookup =
+          record === null
+            ? { kind: "not_found" }
+            : { kind: "found", record };
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (reqId !== verifyReqIdRef.current) {
+          return;
+        }
+        if (err instanceof GlassboxApiError && err.isOffline) {
+          onApiStatusChange(false);
+        }
+        lookup = { kind: "unavailable" };
+      }
+
+      const result = evaluateVerification({
+        localSha256,
+        localFilename: file.name,
+        localSizeBytes: file.size,
+        certificate: cert,
+        lookup,
+      });
+      setVerifyResult(result);
+    } catch (err) {
+      if (reqId !== verifyReqIdRef.current) {
+        return;
+      }
+      setVerifyError(
+        err instanceof Error ? err.message : "Could not hash file locally.",
+      );
+    } finally {
+      if (reqId === verifyReqIdRef.current) {
+        setVerifying(false);
+      }
+    }
+  }
+
+  function handleSelectVerifyFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+    ++verifyReqIdRef.current;
+    verifyAbortRef.current?.abort();
+    setVerifyResult(null);
+    setVerifyError(null);
+    setVerifying(false);
+
+    const sizeErr = validateSealFileSize(file.size);
+    if (sizeErr) {
+      setVerifyFile(file);
+      setVerifyFileError(sizeErr);
+      return;
+    }
+
+    setVerifyFile(file);
+    setVerifyFileError(null);
+
+    if (parsedCert && !certError) {
+      void runVerify(file, parsedCert);
+    }
+  }
+
+  async function handleSelectCertFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+    const cReqId = ++certReqIdRef.current;
+    ++verifyReqIdRef.current;
+    verifyAbortRef.current?.abort();
+    setVerifyResult(null);
+    setVerifyError(null);
+    setVerifying(false);
+    setVerifyCertFile(file);
+    setParsedCert(null);
+    setCertError(null);
+
+    // Reject oversized certificates before reading text into memory.
+    const preCheck = parseCertificateFileText("", file.size);
+    if (!preCheck.ok && preCheck.error.includes("100 KB")) {
+      setCertError(preCheck.error);
+      return;
+    }
+
+    let rawText = "";
+    try {
+      rawText = await file.text();
+    } catch {
+      if (cReqId !== certReqIdRef.current) {
+        return;
+      }
+      setCertError("Could not read certificate file.");
+      return;
+    }
+
+    if (cReqId !== certReqIdRef.current) {
+      return;
+    }
+
+    const parsed = parseCertificateFileText(rawText, file.size);
+    if (!parsed.ok) {
+      setCertError(parsed.error);
+      return;
+    }
+
+    setParsedCert(parsed.certificate);
+    if (verifyFile && !verifyFileError) {
+      void runVerify(verifyFile, parsed.certificate);
+    }
+  }
+
+  const activeVerdictStyle = verifyResult
+    ? verdictStyle(verifyResult.status)
+    : null;
+
+  return (
+    <div className="space-y-3 min-w-0">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Seal a file hash. Verify later.
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          Files are hashed locally with Web Crypto SHA-256 and never uploaded. Only the hash, filename, size, and optional finding counts are stored on the server. Limit: 50 MB per file.
+        </p>
+      </div>
+
+      {apiOnline === false && (
+        <OfflineBanner onRetry={onRetryHealth} checking={checkingHealth} />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start min-w-0">
+        {/* LEFT COLUMN: SEAL */}
+        <section
+          aria-label="Seal a file"
+          className="border rounded-[2px] min-w-0 flex flex-col"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div
+            className="px-3 py-2 border-b flex items-center justify-between gap-2"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-elevated)",
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <IconShield className="w-4 h-4 text-[var(--accent-cyan)]" />
+              <h2 className="font-mono-tech text-xs font-semibold tracking-wider uppercase text-[var(--text-primary)]">
+                Seal
+              </h2>
+            </div>
+            <span className="font-mono-tech text-[10px] text-[var(--text-secondary)]">
+              LOCAL SHA-256
+            </span>
+          </div>
+
+          <div className="p-3 space-y-3 min-w-0">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => sealFileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  sealFileInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                void handleSelectSealFile(e.dataTransfer.files[0] ?? null);
+              }}
+              className="border border-dashed rounded-[2px] p-4 flex items-center justify-between gap-3 cursor-pointer"
+              style={{
+                borderColor: "var(--border-strong)",
+                backgroundColor: "var(--bg-elevated)",
+              }}
+            >
+              <input
+                ref={sealFileInputRef}
+                type="file"
+                className="hidden"
+                onChange={(e) => {
+                  void handleSelectSealFile(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+              />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <IconFile className="w-4 h-4 shrink-0 text-[var(--accent-cyan)]" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {sealFile ? sealFile.name : "Drop or choose any file to seal"}
+                  </p>
+                  <p className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                    {sealFile
+                      ? `${formatBytes(sealFile.size)} (hashed in browser only)`
+                      : "Max 50 MB. File bytes stay on this device."}
+                  </p>
+                </div>
+              </div>
+              <span
+                className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-surface)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {sealFile ? "CHANGE" : "SELECT"}
+              </span>
+            </div>
+
+            {hashingSeal && (
+              <div className="font-mono-tech text-xs text-[var(--text-secondary)]">
+                Computing SHA-256 locally in browser...
+              </div>
+            )}
+
+            {sealError && (
+              <div
+                role="alert"
+                className="border rounded-[2px] px-3 py-2 flex items-start gap-2 text-xs"
+                style={{
+                  borderColor: "var(--risk-high)",
+                  backgroundColor: "var(--risk-high-soft)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+                <span>{sealError}</span>
+              </div>
+            )}
+
+            {sealHash && (
+              <div className="space-y-2.5">
+                <div
+                  className="border rounded-[2px] p-2.5 space-y-1"
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--code-bg)",
+                  }}
+                >
+                  <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    Computed local SHA-256
+                  </div>
+                  <div className="font-mono-tech text-[11px] text-[var(--text-primary)] break-all">
+                    {sealHash}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleCreateSeal();
+                  }}
+                  disabled={sealing || apiOnline === false}
+                  className="w-full h-9 px-4 border rounded-[2px] font-mono-tech text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: "var(--accent-cyan)",
+                    backgroundColor: "var(--accent-cyan)",
+                    color: "#041219",
+                  }}
+                >
+                  <IconDownload className="w-3.5 h-3.5" />
+                  <span>
+                    {sealing ? "SAVING PROOF..." : "SEAL & DOWNLOAD CERTIFICATE"}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {sealCert && (
+              <div
+                className="border rounded-[2px] p-3 space-y-2"
+                style={{
+                  borderColor: "var(--accent-cyan)",
+                  backgroundColor: "var(--accent-cyan-soft)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <IconCheck className="w-4 h-4 text-[var(--accent-cyan)]" />
+                    <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
+                      SEAL RECORDED
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleCopyProofId(sealCert.proof_id);
+                      }}
+                      className="h-7 px-2 border rounded-[2px] font-mono-tech text-[10px] cursor-pointer"
+                      style={{
+                        borderColor: "var(--border-strong)",
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {copiedProofId ? "COPIED" : "COPY ID"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadCertificateJson(sealCert)}
+                      className="h-7 px-2 border rounded-[2px] font-mono-tech text-[10px] cursor-pointer"
+                      style={{
+                        borderColor: "var(--border-strong)",
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      RE-DOWNLOAD
+                    </button>
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-2 gap-y-1 font-mono-tech text-[11px]">
+                  <dt className="text-[var(--text-secondary)]">Proof ID</dt>
+                  <dd className="text-[var(--text-primary)] break-all">{sealCert.proof_id}</dd>
+                  <dt className="text-[var(--text-secondary)]">Sealed at</dt>
+                  <dd className="text-[var(--text-primary)]">{formatUtcTimestamp(sealCert.sealed_at)}</dd>
+                  <dt className="text-[var(--text-secondary)]">Filename</dt>
+                  <dd className="text-[var(--text-primary)] break-all">{sealCert.filename}</dd>
+                  <dt className="text-[var(--text-secondary)]">Size</dt>
+                  <dd className="text-[var(--text-primary)]">{formatBytes(sealCert.size_bytes)}</dd>
+                  <dt className="text-[var(--text-secondary)]">SHA-256</dt>
+                  <dd className="text-[var(--text-primary)] break-all">{sealCert.sha256}</dd>
+                </dl>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* RIGHT COLUMN: VERIFY */}
+        <section
+          aria-label="Verify a file against a proof certificate"
+          className="border rounded-[2px] min-w-0 flex flex-col"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div
+            className="px-3 py-2 border-b flex items-center justify-between gap-2"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-elevated)",
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <IconCheck className="w-4 h-4 text-[var(--accent-cyan)]" />
+              <h2 className="font-mono-tech text-xs font-semibold tracking-wider uppercase text-[var(--text-primary)]">
+                Verify
+              </h2>
+            </div>
+            <span className="font-mono-tech text-[10px] text-[var(--text-secondary)]">
+              SERVER-CHECKED
+            </span>
+          </div>
+
+          <div className="p-3 space-y-3 min-w-0">
+            {/* Verify input 1: File */}
+            <div className="space-y-1.5">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => verifyFileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    verifyFileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleSelectVerifyFile(e.dataTransfer.files[0] ?? null);
+                }}
+                className="border border-dashed rounded-[2px] px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                style={{
+                  borderColor: verifyFileError
+                    ? "var(--risk-high)"
+                    : "var(--border-strong)",
+                  backgroundColor: "var(--bg-elevated)",
+                }}
+              >
+                <input
+                  ref={verifyFileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleSelectVerifyFile(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-mono-tech uppercase text-[var(--text-muted)]">
+                    1. File to verify
+                  </p>
+                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {verifyFile ? verifyFile.name : "Drop or choose file (max 50 MB)"}
+                  </p>
+                </div>
+                <span
+                  className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+                  style={{
+                    borderColor: "var(--border-strong)",
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {verifyFile ? "CHANGE" : "SELECT"}
+                </span>
+              </div>
+
+              {verifyFileError && (
+                <div
+                  role="alert"
+                  className="border rounded-[2px] px-2.5 py-1.5 flex items-start gap-2 text-xs"
+                  style={{
+                    borderColor: "var(--risk-high)",
+                    backgroundColor: "var(--risk-high-soft)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <IconAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+                  <span>{verifyFileError}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Verify input 2: Certificate JSON */}
+            <div className="space-y-1.5">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => verifyCertInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    verifyCertInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  void handleSelectCertFile(e.dataTransfer.files[0] ?? null);
+                }}
+                className="border border-dashed rounded-[2px] px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                style={{
+                  borderColor: certError
+                    ? "var(--risk-high)"
+                    : "var(--border-strong)",
+                  backgroundColor: "var(--bg-elevated)",
+                }}
+              >
+                <input
+                  ref={verifyCertInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleSelectCertFile(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-mono-tech uppercase text-[var(--text-muted)]">
+                    2. Proof certificate (.json)
+                  </p>
+                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {verifyCertFile
+                      ? verifyCertFile.name
+                      : "Drop or choose .glassbox-proof.json"}
+                  </p>
+                </div>
+                <span
+                  className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+                  style={{
+                    borderColor: "var(--border-strong)",
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {verifyCertFile ? "CHANGE" : "SELECT"}
+                </span>
+              </div>
+
+              {certError && (
+                <div
+                  role="alert"
+                  className="border rounded-[2px] px-2.5 py-1.5 flex items-start gap-2 text-xs"
+                  style={{
+                    borderColor: "var(--risk-high)",
+                    backgroundColor: "var(--risk-high-soft)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <IconAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+                  <span>{certError}</span>
+                </div>
+              )}
+            </div>
+
+            {verifyFile && !verifyFileError && parsedCert && !certError && (
+              <button
+                type="button"
+                onClick={() => {
+                  void runVerify(verifyFile, parsedCert);
+                }}
+                disabled={verifying}
+                className="w-full h-8 px-3 border rounded-[2px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-50"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-elevated)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {verifying ? "VERIFYING AGAINST SERVER..." : "RE-VERIFY NOW"}
+              </button>
+            )}
+
+            {verifyError && (
+              <div
+                role="alert"
+                className="border rounded-[2px] px-3 py-2 flex items-start gap-2 text-xs"
+                style={{
+                  borderColor: "var(--risk-high)",
+                  backgroundColor: "var(--risk-high-soft)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+                <span>{verifyError}</span>
+              </div>
+            )}
+
+            {/* Addition #3: Edited certificate warning MUST appear ABOVE the verdict card */}
+            {verifyResult && verifyResult.editedFields.length > 0 && (
+              <div
+                role="alert"
+                className="border-2 rounded-[2px] p-3 space-y-1.5"
+                style={{
+                  borderColor: "var(--risk-high)",
+                  backgroundColor: "var(--risk-high-soft)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <IconAlert className="w-4 h-4 shrink-0 text-[var(--risk-high)]" />
+                  <span className="font-mono-tech text-xs font-semibold uppercase text-[var(--risk-high)]">
+                    Certificate edited ({verifyResult.editedFields.length} difference{verifyResult.editedFields.length === 1 ? "" : "s"})
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-primary)]">
+                  The uploaded certificate JSON does not match the authoritative record stored on the server.
+                </p>
+                <ul className="list-disc pl-5 space-y-0.5 font-mono-tech text-[11px] text-[var(--text-primary)]">
+                  {verifyResult.editedFields.map((diff) => (
+                    <li key={diff}>{diff}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Verdict card */}
+            {verifyResult && activeVerdictStyle && (
+              <div
+                className="border rounded-[2px] p-3 space-y-2.5"
+                style={{
+                  borderColor: activeVerdictStyle.border,
+                  backgroundColor: activeVerdictStyle.soft,
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="font-mono-tech text-sm font-semibold tracking-wide"
+                    style={{ color: activeVerdictStyle.text }}
+                  >
+                    {verifyResult.status}
+                  </span>
+                  {verifyResult.status === "HASH MATCH" &&
+                    verifyResult.serverRecord && (
+                      <span className="font-mono-tech text-[11px] text-[var(--text-primary)]">
+                        Sealed: {formatUtcTimestamp(verifyResult.serverRecord.sealed_at)}
+                      </span>
+                    )}
+                </div>
+
+                <p className="text-xs leading-relaxed text-[var(--text-primary)]">
+                  {verifyResult.message}
+                </p>
+
+                {verifyResult.status === "HASH MATCH" &&
+                  verifyResult.fileRenamed &&
+                  verifyResult.serverRecord && (
+                    <div
+                      className="border rounded-[2px] px-2.5 py-1.5 font-mono-tech text-[11px] text-[var(--text-primary)]"
+                      style={{
+                        borderColor: "var(--border-strong)",
+                        backgroundColor: "var(--bg-surface)",
+                      }}
+                    >
+                      File renamed locally (sealed as {verifyResult.serverRecord.filename}). Byte contents match.
+                    </div>
+                  )}
+
+                <dl
+                  className="border-t pt-2 grid grid-cols-[118px_minmax(0,1fr)] gap-x-2 gap-y-1 font-mono-tech text-[11px]"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <dt className="text-[var(--text-secondary)]">Proof ID</dt>
+                  <dd className="text-[var(--text-primary)] break-all">
+                    {verifyResult.certificate.proof_id}
+                  </dd>
+                  <dt className="text-[var(--text-secondary)]">Local SHA-256</dt>
+                  <dd className="text-[var(--text-primary)] break-all">
+                    {verifyResult.localSha256}
+                  </dd>
+                  {verifyResult.serverRecord && (
+                    <>
+                      <dt className="text-[var(--text-secondary)]">Server SHA-256</dt>
+                      <dd className="text-[var(--text-primary)] break-all">
+                        {verifyResult.serverRecord.sha256}
+                      </dd>
+                    </>
+                  )}
+                  <dt className="text-[var(--text-secondary)]">Cert SHA-256</dt>
+                  <dd className="text-[var(--text-primary)] break-all">
+                    {verifyResult.certificate.sha256}
+                  </dd>
+                  {verifyResult.serverRecord && (
+                    <>
+                      <dt className="text-[var(--text-secondary)]">Server filename</dt>
+                      <dd className="text-[var(--text-primary)] break-all">
+                        {verifyResult.serverRecord.filename}
+                      </dd>
+                      <dt className="text-[var(--text-secondary)]">Server size</dt>
+                      <dd className="text-[var(--text-primary)]">
+                        {formatBytes(verifyResult.serverRecord.size_bytes)}
+                      </dd>
+                      <dt className="text-[var(--text-secondary)]">Sealed findings</dt>
+                      <dd className="text-[var(--text-primary)]">
+                        {verifyResult.serverRecord.finding_counts
+                          ? `${verifyResult.serverRecord.finding_counts.total} (${verifyResult.serverRecord.finding_counts.high}H / ${verifyResult.serverRecord.finding_counts.medium}M / ${verifyResult.serverRecord.finding_counts.low}L)`
+                          : "Not scanned"}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

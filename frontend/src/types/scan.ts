@@ -57,5 +57,48 @@ export interface CleanResultData {
   note: string;
 }
 
+export interface FindingCounts {
+  high: number;
+  medium: number;
+  low: number;
+  total: number;
+}
+
+export interface SealRequestPayload {
+  sha256: string;
+  filename: string;
+  size_bytes: number;
+  finding_counts: FindingCounts | null;
+}
+
+export interface SealCertificate {
+  schema_version: number;
+  proof_id: string;
+  sha256: string;
+  filename: string;
+  size_bytes: number;
+  finding_counts: FindingCounts | null;
+  sealed_at: string;
+  note?: string;
+}
+
+export type VerifyStatus =
+  | "HASH MATCH"
+  | "HASH MISMATCH"
+  | "PROOF NOT FOUND"
+  | "SERVER UNAVAILABLE";
+
+export interface VerificationResult {
+  status: VerifyStatus;
+  localSha256: string;
+  localFilename: string;
+  localSizeBytes: number;
+  certificate: SealCertificate;
+  serverRecord: SealCertificate | null;
+  editedFields: string[];
+  fileRenamed: boolean;
+  message: string;
+}
+
 export type AppTab = "check-clean" | "seal-verify" | "ai-hijack";
 export type ThemeMode = "dark" | "light";

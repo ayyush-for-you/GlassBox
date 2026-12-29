@@ -1,4 +1,6 @@
-import { IconAlert, IconDownload } from "./Icons";
+import type { SealCertificate } from "../types/scan";
+import { downloadCertificateJson, formatUtcTimestamp } from "../utils/hash";
+import { IconAlert, IconDownload, IconShield } from "./Icons";
 
 interface CleanBarProps {
   cleaning: boolean;
@@ -6,7 +8,12 @@ interface CleanBarProps {
   warnings: string[];
   cleanError: string | null;
   cleanSummary: string | null;
+  canSealSafeCopy: boolean;
+  sealingSafeCopy: boolean;
+  safeCopyCert: SealCertificate | null;
+  safeCopySealError: string | null;
   onDownloadClean: () => void;
+  onSealSafeCopy: () => void;
 }
 
 export function CleanBar({
@@ -15,7 +22,12 @@ export function CleanBar({
   warnings,
   cleanError,
   cleanSummary,
+  canSealSafeCopy,
+  sealingSafeCopy,
+  safeCopyCert,
+  safeCopySealError,
   onDownloadClean,
+  onSealSafeCopy,
 }: CleanBarProps) {
   return (
     <div className="space-y-2">
@@ -35,20 +47,41 @@ export function CleanBar({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onDownloadClean}
-          disabled={disabled || cleaning}
-          className="h-9 px-4 border rounded-[2px] text-xs font-mono-tech font-semibold flex items-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            borderColor: "var(--accent-cyan)",
-            backgroundColor: "var(--accent-cyan)",
-            color: "#041219",
-          }}
-        >
-          <IconDownload className="w-3.5 h-3.5" />
-          <span>{cleaning ? "BUILDING SAFE COPY..." : "DOWNLOAD SAFE COPY"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canSealSafeCopy && (
+            <button
+              type="button"
+              onClick={onSealSafeCopy}
+              disabled={disabled || sealingSafeCopy}
+              className="h-9 px-3 border rounded-[2px] text-xs font-mono-tech font-semibold flex items-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{
+                borderColor: "var(--accent-cyan)",
+                backgroundColor: "var(--accent-cyan-soft)",
+                color: "var(--accent-cyan-strong)",
+              }}
+            >
+              <IconShield className="w-3.5 h-3.5" />
+              <span>
+                {sealingSafeCopy ? "SEALING SAFE COPY..." : "SEAL THIS SAFE COPY"}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onDownloadClean}
+            disabled={disabled || cleaning}
+            className="h-9 px-4 border rounded-[2px] text-xs font-mono-tech font-semibold flex items-center gap-2 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              borderColor: "var(--accent-cyan)",
+              backgroundColor: "var(--accent-cyan)",
+              color: "#041219",
+            }}
+          >
+            <IconDownload className="w-3.5 h-3.5" />
+            <span>{cleaning ? "BUILDING SAFE COPY..." : "DOWNLOAD SAFE COPY"}</span>
+          </button>
+        </div>
       </div>
 
       {cleanError && (
@@ -75,6 +108,65 @@ export function CleanBar({
           }}
         >
           {cleanSummary}
+        </div>
+      )}
+
+      {safeCopySealError && (
+        <div
+          role="alert"
+          className="border rounded-[2px] px-3 py-2 flex items-start gap-2 text-xs"
+          style={{
+            borderColor: "var(--risk-high)",
+            backgroundColor: "var(--risk-high-soft)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-high)]" />
+          <span>{safeCopySealError}</span>
+        </div>
+      )}
+
+      {safeCopyCert && (
+        <div
+          className="border rounded-[2px] px-3 py-2.5 flex flex-wrap items-center justify-between gap-3"
+          style={{
+            borderColor: "var(--accent-cyan)",
+            backgroundColor: "var(--bg-elevated)",
+          }}
+        >
+          <div className="min-w-0 space-y-1 font-mono-tech text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              <span className="font-semibold text-[var(--accent-cyan-strong)]">
+                SAFE COPY SEALED
+              </span>
+              <span className="text-[var(--text-primary)]">
+                {safeCopyCert.proof_id}
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                {formatUtcTimestamp(safeCopyCert.sealed_at)}
+              </span>
+              {safeCopyCert.finding_counts && (
+                <span className="text-[var(--text-secondary)]">
+                  Scan counts: {safeCopyCert.finding_counts.total} ({safeCopyCert.finding_counts.high}H / {safeCopyCert.finding_counts.medium}M / {safeCopyCert.finding_counts.low}L)
+                </span>
+              )}
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)] break-all">
+              SHA-256: {safeCopyCert.sha256}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => downloadCertificateJson(safeCopyCert)}
+            className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-[11px] shrink-0 cursor-pointer"
+            style={{
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-primary)",
+            }}
+          >
+            RE-DOWNLOAD JSON
+          </button>
         </div>
       )}
 

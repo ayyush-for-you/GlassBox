@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from backend.config import MAX_SEAL_FILE_SIZE_BYTES
 
 Severity = Literal["high", "medium", "low"]
 
@@ -86,3 +90,71 @@ class RenderResult:
     width: float
     height: float
     rotation: int
+
+
+_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+class FindingCounts(BaseModel):
+    """Aggregate severity counts recorded at seal time (never contains extracted text)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    high: int = Field(..., ge=0)
+    medium: int = Field(..., ge=0)
+    low: int = Field(..., ge=0)
+    total: int = Field(..., ge=0)
+
+    @model_validator(mode="after")
+    def validate_total(self) -> "FindingCounts":
+        expected = self.high + self.medium + self.low
+        if self.total != expected:
+            raise ValueError(
+                f"total ({self.total}) must equal high + medium + low ({expected})."
+            )
+        return self
+
+
+class SealRequest(BaseModel):
+    """JSON payload accepted by POST /seal. Extra fields such as extracted text are rejected."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sha256: str
+    filename: str
+    size_bytes: int = Field(..., ge=0, le=MAX_SEAL_FILE_SIZE_BYTES)
+    finding_counts: Optional[FindingCounts] = None
+
+    @field_validator("sha256")
+    @classmethod
+    def validate_sha256(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not _SHA256_RE.match(cleaned):
+            raise ValueError("sha256 must be a 64-character hexadecimal digest.")
+        return cleaned.lower()
+
+    @field_validator("filename")
+    @classmethod
+    def validate_filename(cls, value: str) -> str:
+        cleaned = Path(value.replace("\\", "/")).name.strip()
+        if not cleaned:
+            raise ValueError("filename must not be empty.")
+        if len(cleaned) > 255:
+            raise ValueError("filename must be 255 characters or fewer.")
+        return cleaned
+
+
+class SealCertificate(BaseModel):
+    """Authoritative seal record returned by POST /seal and GET /seal/{proof_id}."""
+
+    schema_version: int = 1
+    proof_id: str
+    sha256: str
+    filename: str
+    size_bytes: int
+    finding_counts: Optional[FindingCounts] = None
+    sealed_at: str
+    note: str = (
+        "Records the SHA-256 digest and metadata at seal time. "
+        "Matching a hash confirms byte identity only and does not prove a file is genuine or free of risk."
+    )

@@ -1,4 +1,10 @@
-import type { CleanResultData, RenderedPage, ScanResponse } from "../types/scan";
+import type {
+  CleanResultData,
+  RenderedPage,
+  ScanResponse,
+  SealCertificate,
+  SealRequestPayload,
+} from "../types/scan";
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
@@ -210,4 +216,55 @@ export async function cleanPdf(
     removedSpans,
     note,
   };
+}
+
+export async function createSeal(
+  payload: SealRequestPayload,
+  signal?: AbortSignal,
+): Promise<SealCertificate> {
+  const resp = await fetchWithOfflineHandling(`${API_BASE_URL}/seal`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new GlassboxApiError(
+      parseErrorDetail(text, resp.status),
+      resp.status,
+      resp.status >= 500,
+    );
+  }
+
+  return (await resp.json()) as SealCertificate;
+}
+
+export async function lookupSeal(
+  proofId: string,
+  signal?: AbortSignal,
+): Promise<SealCertificate | null> {
+  const resp = await fetchWithOfflineHandling(
+    `${API_BASE_URL}/seal/${encodeURIComponent(proofId.trim())}`,
+    {
+      method: "GET",
+      signal,
+    },
+  );
+
+  if (resp.status === 404) {
+    return null;
+  }
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new GlassboxApiError(
+      parseErrorDetail(text, resp.status),
+      resp.status,
+      resp.status >= 500,
+    );
+  }
+
+  return (await resp.json()) as SealCertificate;
 }

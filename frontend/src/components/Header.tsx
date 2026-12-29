@@ -11,7 +11,7 @@ interface HeaderProps {
 
 const TABS: { id: AppTab; label: string; ready: boolean }[] = [
   { id: "check-clean", label: "Check & Clean", ready: true },
-  { id: "seal-verify", label: "Seal & Verify", ready: false },
+  { id: "seal-verify", label: "Seal & Verify", ready: true },
   { id: "ai-hijack", label: "AI Hijack Test", ready: false },
 ];
 

@@ -3,6 +3,7 @@ import { checkHealth } from "./api/glassbox";
 import { CheckAndClean } from "./components/CheckAndClean";
 import { Header } from "./components/Header";
 import { PlaceholderTab } from "./components/PlaceholderTab";
+import { SealAndVerify } from "./components/SealAndVerify";
 import { runThemeTransition } from "./hooks/useThemeTransition";
 import type { AppTab, ThemeMode } from "./types/scan";
 
@@ -72,14 +73,13 @@ export function App() {
         )}
 
         {activeTab === "seal-verify" && (
-          <PlaceholderTab
-            title="Seal & Verify"
-            description="Client-side SHA-256 file fingerprinting and verification certificates are planned for the next phase."
-            plannedItems={[
-              "Compute SHA-256 digests locally with the browser Web Crypto API.",
-              "Export a small JSON proof certificate alongside the file hash.",
-              "Verify any later copy to detect single-byte modifications.",
-            ]}
+          <SealAndVerify
+            apiOnline={apiOnline}
+            checkingHealth={checkingHealth}
+            onRetryHealth={() => {
+              void runHealthCheck();
+            }}
+            onApiStatusChange={setApiOnline}
           />
         )}
 
