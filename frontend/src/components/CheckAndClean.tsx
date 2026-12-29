@@ -16,6 +16,7 @@ import { FindingsPanel } from "./FindingsPanel";
 import { IconAlert } from "./Icons";
 import { OfflineBanner } from "./OfflineBanner";
 import { PageViewer } from "./PageViewer";
+import { ScanLoader } from "./ScanLoader";
 
 interface CheckAndCleanProps {
   apiOnline: boolean | null;
@@ -322,17 +323,7 @@ export function CheckAndClean({
       )}
 
       {scanning && !scanResult && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="border rounded-[2px] px-4 py-8 text-center font-mono-tech text-xs text-[var(--text-secondary)]"
-          style={{
-            borderColor: "var(--border-subtle)",
-            backgroundColor: "var(--bg-surface)",
-          }}
-        >
-          Scanning PDF structure and rendering page 1...
-        </div>
+        <ScanLoader filename={selectedFile?.name ?? null} />
       )}
 
       {scanResult && (

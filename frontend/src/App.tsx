@@ -3,6 +3,7 @@ import { checkHealth } from "./api/glassbox";
 import { CheckAndClean } from "./components/CheckAndClean";
 import { Header } from "./components/Header";
 import { PlaceholderTab } from "./components/PlaceholderTab";
+import { runThemeTransition } from "./hooks/useThemeTransition";
 import type { AppTab, ThemeMode } from "./types/scan";
 
 function getInitialTheme(): ThemeMode {
@@ -43,8 +44,9 @@ export function App() {
     void runHealthCheck();
   }, [runHealthCheck]);
 
-  function handleToggleTheme() {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  function handleToggleTheme(event: React.MouseEvent<HTMLButtonElement>) {
+    const nextTheme: ThemeMode = theme === "dark" ? "light" : "dark";
+    runThemeTransition(event, nextTheme, setTheme);
   }
 
   return (
