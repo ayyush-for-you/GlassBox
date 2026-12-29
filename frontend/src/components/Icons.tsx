@@ -160,6 +160,22 @@ export function IconEye({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
+export function IconCube({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <path d="M10 2l7 4v8l-7 4-7-4V6l7-4z" strokeLinejoin="miter" />
+      <path d="M3 6l7 4 7-4M10 10v8" strokeLinejoin="miter" />
+    </svg>
+  );
+}
+
 export function IconShield({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg

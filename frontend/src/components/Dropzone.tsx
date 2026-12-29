@@ -80,16 +80,14 @@ export function Dropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="border rounded-[2px] px-3 py-2 flex flex-wrap items-center justify-between gap-3"
+        className="border rounded-[4px] px-3 py-2 flex flex-wrap items-center justify-between gap-3"
         style={{
-          borderColor: dragging ? "var(--accent-cyan)" : "var(--border-subtle)",
-          backgroundColor: dragging
-            ? "var(--accent-cyan-soft)"
-            : "var(--bg-surface)",
+          borderColor: dragging ? "var(--accent)" : "var(--border-subtle)",
+          backgroundColor: dragging ? "var(--accent-soft)" : "var(--bg-surface)",
         }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <IconFile className="w-4 h-4 shrink-0 text-[var(--accent-cyan)]" />
+          <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
           <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <span className="font-mono-tech text-xs font-medium text-[var(--text-primary)] truncate max-w-[360px]">
               {file.name}
@@ -111,9 +109,9 @@ export function Dropzone({
               <span
                 className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px]"
                 style={{
-                  borderColor: "var(--accent-cyan)",
-                  color: "var(--accent-cyan-strong)",
-                  backgroundColor: "var(--accent-cyan-soft)",
+                  borderColor: "var(--accent)",
+                  color: "var(--accent-strong)",
+                  backgroundColor: "var(--accent-soft)",
                 }}
               >
                 ROT {activePageInfo.rotation} deg
@@ -134,7 +132,7 @@ export function Dropzone({
             type="button"
             onClick={openPicker}
             disabled={disabled}
-            className="h-7 px-2.5 border rounded-[2px] text-xs font-mono-tech cursor-pointer disabled:opacity-60"
+            className="h-7 px-2.5 border rounded-[4px] text-xs font-mono-tech cursor-pointer disabled:opacity-60"
             style={{
               borderColor: "var(--border-strong)",
               backgroundColor: "var(--bg-elevated)",
@@ -162,12 +160,10 @@ export function Dropzone({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="border border-dashed rounded-[2px] p-10 flex flex-col items-center justify-center text-center gap-3 cursor-pointer"
+      className="border border-dashed rounded-[4px] p-12 flex flex-col items-center justify-center text-center gap-3 cursor-pointer"
       style={{
-        borderColor: dragging ? "var(--accent-cyan)" : "var(--border-strong)",
-        backgroundColor: dragging
-          ? "var(--accent-cyan-soft)"
-          : "var(--bg-surface)",
+        borderColor: dragging ? "var(--accent)" : "var(--border-strong)",
+        backgroundColor: dragging ? "var(--accent-soft)" : "var(--bg-surface)",
       }}
     >
       <input
@@ -178,11 +174,11 @@ export function Dropzone({
         onChange={(e) => handleFiles(e.target.files)}
       />
       <div
-        className="w-10 h-10 border rounded-[2px] flex items-center justify-center"
+        className="w-10 h-10 border rounded-[4px] flex items-center justify-center"
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-elevated)",
-          color: "var(--accent-cyan)",
+          color: "var(--accent)",
         }}
       >
         <IconUpload className="w-5 h-5" />

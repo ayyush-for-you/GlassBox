@@ -4,28 +4,35 @@ import { IconCheck, IconChevron } from "./Icons";
 
 interface FindingsPanelProps {
   isImage: boolean;
+  summary: string;
   findings: IndexedFinding[];
   disclaimer: string;
   selectedFindingId: string | null;
   onSelectFinding: (finding: IndexedFinding) => void;
+  statusContent?: React.ReactNode;
+  footerContent?: React.ReactNode;
+  statusKey?: string;
 }
 
-const SEVERITY_ORDER: { key: Severity; label: string; colorVar: string; softVar: string }[] = [
+const SEVERITY_ORDER: { key: Severity; label: string; short: string; colorVar: string; softVar: string }[] = [
   {
     key: "high",
     label: "High severity",
+    short: "high",
     colorVar: "var(--risk-high)",
     softVar: "var(--risk-high-soft)",
   },
   {
     key: "medium",
     label: "Medium severity",
+    short: "medium",
     colorVar: "var(--risk-medium)",
     softVar: "var(--risk-medium-soft)",
   },
   {
     key: "low",
     label: "Low severity",
+    short: "low",
     colorVar: "var(--risk-low)",
     softVar: "var(--risk-low-soft)",
   },
@@ -56,13 +63,18 @@ function categoryLabel(category: IndexedFinding["category"]): string {
 
 export function FindingsPanel({
   isImage,
+  summary,
   findings,
   disclaimer,
   selectedFindingId,
   onSelectFinding,
+  statusContent,
+  footerContent,
+  statusKey,
 }: FindingsPanelProps) {
   const [metadataOpen, setMetadataOpen] = useState(false);
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const statusRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!selectedFindingId) {
@@ -78,38 +90,88 @@ export function FindingsPanel({
     }
   }, [selectedFindingId, findings, metadataOpen]);
 
+  useEffect(() => {
+    if (statusKey && statusRef.current) {
+      statusRef.current.scrollIntoView({ block: "end" });
+    }
+  }, [statusKey]);
+
   const contentFindings = findings.filter((f) => f.category !== "metadata");
   const metadataFindings = findings.filter((f) => f.category === "metadata");
 
+  const severityCounts: Record<Severity, number> = {
+    high: findings.filter((f) => f.severity === "high").length,
+    medium: findings.filter((f) => f.severity === "medium").length,
+    low: findings.filter((f) => f.severity === "low").length,
+  };
+
   return (
     <aside
-      aria-label="Inspection findings"
-      className="border rounded-[2px] flex flex-col min-w-0 max-h-[calc(100vh-186px)]"
+      aria-label="Inspection report"
+      className="border rounded-[4px] flex flex-col min-w-0 lg:h-full max-h-[680px] lg:max-h-none overflow-hidden"
       style={{
         borderColor: "var(--border-subtle)",
         backgroundColor: "var(--bg-surface)",
       }}
     >
+      {/* Fixed report header: real counts and summary only */}
       <div
-        className="px-3 py-2 border-b flex items-center justify-between gap-2 shrink-0"
+        className="px-3 py-2.5 border-b shrink-0 space-y-1.5"
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-elevated)",
         }}
       >
-        <h2 className="font-mono-tech text-xs font-semibold tracking-wider uppercase text-[var(--text-primary)]">
-          Findings
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono-tech text-[10px] font-semibold tracking-wider uppercase text-[var(--text-muted)]">
+            Inspection Report
+          </span>
+          <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+            {findings.length} {findings.length === 1 ? "finding" : "findings"}
+          </span>
+        </div>
+
+        <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+          {findings.length === 0 ? "No known indicators found" : summary}
         </h2>
-        <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-          {findings.length} total
-        </span>
+
+        {findings.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SEVERITY_ORDER.map((group) => {
+              const count = severityCounts[group.key];
+              if (count === 0) {
+                return null;
+              }
+              return (
+                <span
+                  key={group.key}
+                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] font-medium"
+                  style={{
+                    borderColor: group.colorVar,
+                    backgroundColor: group.softVar,
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <span
+                    className="inline-block w-1.5 h-1.5 shrink-0"
+                    style={{ backgroundColor: group.colorVar }}
+                  />
+                  <span>
+                    {count} {group.short}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1">
+      {/* Scrollable findings & clean status region */}
+      <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1 min-h-0">
         {isImage && (
           <div
             role="note"
-            className="border rounded-[2px] px-2.5 py-2 space-y-1 text-[11px]"
+            className="border rounded-[4px] px-2.5 py-2 space-y-1 text-[11px]"
             style={{
               borderColor: "var(--risk-medium)",
               backgroundColor: "var(--risk-medium-soft)",
@@ -127,13 +189,13 @@ export function FindingsPanel({
 
         {findings.length === 0 && (
           <div
-            className="border rounded-[2px] p-4 space-y-2"
+            className="border rounded-[4px] p-3.5 space-y-2"
             style={{
-              borderColor: "var(--border-subtle)",
-              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--status-ok)",
+              backgroundColor: "var(--status-ok-soft)",
             }}
           >
-            <div className="flex items-center gap-2 text-[var(--accent-cyan)]">
+            <div className="flex items-center gap-2 text-[var(--status-ok)]">
               <IconCheck className="w-4 h-4 shrink-0" />
               <p className="text-sm font-medium text-[var(--text-primary)]">
                 No known indicators found
@@ -147,7 +209,7 @@ export function FindingsPanel({
 
         {findings.length > 0 && contentFindings.length === 0 && (
           <div
-            className="border rounded-[2px] px-3 py-2 text-xs text-[var(--text-secondary)]"
+            className="border rounded-[4px] px-3 py-2 text-xs text-[var(--text-secondary)]"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-elevated)",
@@ -191,7 +253,7 @@ export function FindingsPanel({
                       }}
                       type="button"
                       onClick={() => onSelectFinding(finding)}
-                      className="w-full text-left border rounded-[2px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
+                      className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
                           ? group.colorVar
@@ -242,7 +304,7 @@ export function FindingsPanel({
 
         {metadataFindings.length > 0 && (
           <div
-            className="border rounded-[2px]"
+            className="border rounded-[4px]"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-elevated)",
@@ -286,13 +348,13 @@ export function FindingsPanel({
                       }}
                       type="button"
                       onClick={() => onSelectFinding(finding)}
-                      className="w-full text-left border rounded-[2px] p-2 space-y-1 cursor-pointer min-w-0"
+                      className="w-full text-left border rounded-[3px] p-2 space-y-1 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
-                          ? "var(--accent-cyan)"
+                          ? "var(--accent)"
                           : "var(--border-subtle)",
                         backgroundColor: selected
-                          ? "var(--accent-cyan-soft)"
+                          ? "var(--accent-soft)"
                           : "var(--bg-elevated)",
                       }}
                     >
@@ -318,11 +380,16 @@ export function FindingsPanel({
         )}
 
         {findings.length > 0 && (
-          <p className="text-[11px] leading-relaxed text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+          <p className="text-[11px] leading-relaxed text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)]">
             {disclaimer}
           </p>
         )}
+
+        <div ref={statusRef}>{statusContent}</div>
       </div>
+
+      {/* Pinned footer actions: always visible at 1366x768 even with many findings */}
+      {footerContent}
     </aside>
   );
 }

@@ -20,7 +20,7 @@ export function PlaceholderTab({
       }}
     >
       <div className="flex items-center gap-2.5">
-        <IconShield className="w-4 h-4 text-[var(--accent-cyan)]" />
+        <IconShield className="w-4 h-4 text-[var(--accent)]" />
         <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
           Not built in this phase
         </span>
@@ -37,7 +37,7 @@ export function PlaceholderTab({
       >
         {plannedItems.map((item) => (
           <li key={item} className="flex items-start gap-2">
-            <span className="text-[var(--accent-cyan)]">-</span>
+            <span className="text-[var(--accent)]">-</span>
             <span>{item}</span>
           </li>
         ))}

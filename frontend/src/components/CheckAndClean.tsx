@@ -18,7 +18,7 @@ import {
   downloadCertificateJson,
   hashFileSha256,
 } from "../utils/hash";
-import { CleanBar } from "./CleanBar";
+import { CleanActionFooter, CleanStatusMessages } from "./CleanBar";
 import { Dropzone } from "./Dropzone";
 import { FindingsPanel } from "./FindingsPanel";
 import { IconAlert } from "./Icons";
@@ -206,7 +206,7 @@ export function CheckAndClean({
         onApiStatusChange(false);
       }
       setScanError(
-        err instanceof Error ? err.message : "Failed to scan PDF file.",
+        err instanceof Error ? err.message : "Failed to scan file.",
       );
     } finally {
       if (reqId === requestIdRef.current) {
@@ -301,7 +301,8 @@ export function CheckAndClean({
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       setCleanWarnings(cleaned.warnings);
-      const isImgClean = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
+      const isImgClean =
+        scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
       setCleanSummary(
         isImgClean
           ? `Downloaded ${cleaned.filename}. ${cleaned.note}`
@@ -386,11 +387,11 @@ export function CheckAndClean({
     }
   }
 
-  async function handleToggleContrast() {
+  async function handleSetContrastMode(enable: boolean) {
     if (!selectedFile || !scanResult) {
       return;
     }
-    if (contrastMode) {
+    if (!enable) {
       setContrastMode(false);
       return;
     }
@@ -438,44 +439,42 @@ export function CheckAndClean({
   }
 
   const isImage = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
+  const statusKey = `${cleanSummary ?? ""}|${cleanError ?? ""}|${cleanWarnings.length}|${safeCopyCert?.proof_id ?? ""}|${safeCopySealError ?? ""}`;
 
   return (
-    <div className="space-y-3 min-w-0">
+    <div className="space-y-2.5 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Find what a PDF is hiding.
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
+            Find what a file is hiding.
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
             Checks PDFs for hidden text, tiny text, blackout overlays, hijack phrases, and metadata, and checks PNG/JPG images for GPS, EXIF, and software metadata.
           </p>
         </div>
-        {scanResult && (
-          <span className="font-mono-tech text-xs text-[var(--text-secondary)]">
-            {scanResult.summary}
-          </span>
-        )}
       </div>
 
       {apiOnline === false && (
         <OfflineBanner onRetry={onRetryHealth} checking={checkingHealth} />
       )}
 
-      <Dropzone
-        file={selectedFile}
-        fileType={scanResult?.file_type ?? null}
-        pageCount={scanResult?.page_count ?? null}
-        activePageInfo={activePageInfo}
-        disabled={false}
-        onSelectFile={(file) => {
-          void handleSelectFile(file);
-        }}
-      />
+      {!scanResult && (
+        <Dropzone
+          file={selectedFile}
+          fileType={null}
+          pageCount={null}
+          activePageInfo={null}
+          disabled={false}
+          onSelectFile={(file) => {
+            void handleSelectFile(file);
+          }}
+        />
+      )}
 
       {scanError && (
         <div
           role="alert"
-          className="border rounded-[2px] px-3 py-2.5 flex items-start gap-2.5 text-sm"
+          className="border rounded-[4px] px-3 py-2.5 flex items-start gap-2.5 text-sm"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -491,60 +490,75 @@ export function CheckAndClean({
         <ScanLoader filename={selectedFile?.name ?? null} />
       )}
 
-      {scanResult && (
-        <div className="space-y-3 min-w-0">
-          <CleanBar
+      {scanResult && selectedFile && (
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(330px,38fr)] gap-3 items-stretch min-w-0 ${
+            apiOnline === false
+              ? "lg:h-[calc(100vh-210px)]"
+              : "lg:h-[calc(100vh-124px)]"
+          } lg:min-h-[430px] lg:max-h-[760px]`}
+        >
+          <PageViewer
+            file={selectedFile}
             isImage={isImage}
-            cleaning={cleaning}
-            disabled={apiOnline === false}
-            warnings={cleanWarnings}
-            cleanError={cleanError}
-            cleanSummary={cleanSummary}
-            canSealSafeCopy={cleanedFile !== null}
-            sealingSafeCopy={sealingSafeCopy}
-            safeCopyCert={safeCopyCert}
-            safeCopySealError={safeCopySealError}
-            onDownloadClean={() => {
-              void handleDownloadClean();
+            currentPage={currentPage}
+            pageCount={scanResult.page_count}
+            pageInfo={activePageInfo}
+            renderedPage={pageImages[currentPage] ?? null}
+            rendering={renderingPage}
+            renderError={renderError}
+            findingsOnPage={findingsOnCurrentPage}
+            selectedFindingId={selectedFindingId}
+            showHighlights={showHighlights}
+            contrastMode={contrastMode}
+            contrastUrl={contrastUrl}
+            loadingContrast={loadingContrast}
+            contrastError={contrastError}
+            visualAidNote={visualAidNote}
+            onSelectFile={(file) => {
+              void handleSelectFile(file);
             }}
-            onSealSafeCopy={() => {
-              void handleSealSafeCopy();
+            onSetShowHighlights={setShowHighlights}
+            onSetContrastMode={(enable) => {
+              void handleSetContrastMode(enable);
             }}
+            onPageChange={handlePageChange}
+            onSelectFinding={setSelectedFindingId}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-3 sm:gap-4 items-start min-w-0">
-            <PageViewer
-              isImage={isImage}
-              currentPage={currentPage}
-              pageCount={scanResult.page_count}
-              pageInfo={activePageInfo}
-              renderedPage={pageImages[currentPage] ?? null}
-              rendering={renderingPage}
-              renderError={renderError}
-              findingsOnPage={findingsOnCurrentPage}
-              selectedFindingId={selectedFindingId}
-              showHighlights={showHighlights}
-              contrastMode={contrastMode}
-              contrastUrl={contrastUrl}
-              loadingContrast={loadingContrast}
-              contrastError={contrastError}
-              visualAidNote={visualAidNote}
-              onToggleHighlights={() => setShowHighlights((v) => !v)}
-              onToggleContrast={() => {
-                void handleToggleContrast();
-              }}
-              onPageChange={handlePageChange}
-              onSelectFinding={setSelectedFindingId}
-            />
-
-            <FindingsPanel
-              isImage={isImage}
-              findings={indexedFindings}
-              disclaimer={scanResult.disclaimer}
-              selectedFindingId={selectedFindingId}
-              onSelectFinding={handleSelectFindingFromPanel}
-            />
-          </div>
+          <FindingsPanel
+            isImage={isImage}
+            summary={scanResult.summary}
+            findings={indexedFindings}
+            disclaimer={scanResult.disclaimer}
+            selectedFindingId={selectedFindingId}
+            onSelectFinding={handleSelectFindingFromPanel}
+            statusKey={statusKey}
+            statusContent={
+              <CleanStatusMessages
+                warnings={cleanWarnings}
+                cleanError={cleanError}
+                cleanSummary={cleanSummary}
+                safeCopyCert={safeCopyCert}
+                safeCopySealError={safeCopySealError}
+              />
+            }
+            footerContent={
+              <CleanActionFooter
+                isImage={isImage}
+                cleaning={cleaning}
+                disabled={apiOnline === false}
+                canSealSafeCopy={cleanedFile !== null}
+                sealingSafeCopy={sealingSafeCopy}
+                onDownloadClean={() => {
+                  void handleDownloadClean();
+                }}
+                onSealSafeCopy={() => {
+                  void handleSealSafeCopy();
+                }}
+              />
+            }
+          />
         </div>
       )}
     </div>

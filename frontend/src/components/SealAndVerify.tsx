@@ -26,9 +26,9 @@ interface SealAndVerifyProps {
 function verdictStyle(status: VerificationResult["status"]) {
   if (status === "HASH MATCH") {
     return {
-      border: "var(--accent-cyan)",
-      soft: "var(--accent-cyan-soft)",
-      text: "var(--accent-cyan-strong)",
+      border: "var(--status-ok)",
+      soft: "var(--status-ok-soft)",
+      text: "var(--status-ok)",
     };
   }
   if (status === "PROOF NOT FOUND") {
@@ -330,7 +330,7 @@ export function SealAndVerify({
   return (
     <div className="space-y-3 min-w-0">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
           Seal a file hash. Verify later.
         </h1>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -342,11 +342,11 @@ export function SealAndVerify({
         <OfflineBanner onRetry={onRetryHealth} checking={checkingHealth} />
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start min-w-0">
         {/* LEFT COLUMN: SEAL */}
         <section
           aria-label="Seal a file"
-          className="border rounded-[2px] min-w-0 flex flex-col"
+          className="border rounded-[4px] min-w-0 flex flex-col overflow-hidden"
           style={{
             borderColor: "var(--border-subtle)",
             backgroundColor: "var(--bg-surface)",
@@ -360,7 +360,7 @@ export function SealAndVerify({
             }}
           >
             <div className="flex items-center gap-2">
-              <IconShield className="w-4 h-4 text-[var(--accent-cyan)]" />
+              <IconShield className="w-4 h-4 text-[var(--accent)]" />
               <h2 className="font-mono-tech text-xs font-semibold tracking-wider uppercase text-[var(--text-primary)]">
                 Seal
               </h2>
@@ -386,7 +386,7 @@ export function SealAndVerify({
                 e.preventDefault();
                 void handleSelectSealFile(e.dataTransfer.files[0] ?? null);
               }}
-              className="border border-dashed rounded-[2px] p-4 flex items-center justify-between gap-3 cursor-pointer"
+              className="border border-dashed rounded-[4px] p-4 flex items-center justify-between gap-3 cursor-pointer"
               style={{
                 borderColor: "var(--border-strong)",
                 backgroundColor: "var(--bg-elevated)",
@@ -402,7 +402,7 @@ export function SealAndVerify({
                 }}
               />
               <div className="flex items-center gap-2.5 min-w-0">
-                <IconFile className="w-4 h-4 shrink-0 text-[var(--accent-cyan)]" />
+                <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[var(--text-primary)] truncate">
                     {sealFile ? sealFile.name : "Drop or choose any file to seal"}
@@ -415,7 +415,7 @@ export function SealAndVerify({
                 </div>
               </div>
               <span
-                className="shrink-0 px-2 py-1 border rounded-[2px] font-mono-tech text-[11px]"
+                className="shrink-0 px-2 py-1 border rounded-[4px] font-mono-tech text-[11px]"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-surface)",
@@ -470,11 +470,11 @@ export function SealAndVerify({
                     void handleCreateSeal();
                   }}
                   disabled={sealing || apiOnline === false}
-                  className="w-full h-9 px-4 border rounded-[2px] font-mono-tech text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-9 px-4 border rounded-[4px] font-mono-tech text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
-                    borderColor: "var(--accent-cyan)",
-                    backgroundColor: "var(--accent-cyan)",
-                    color: "#041219",
+                    borderColor: "var(--btn-primary-border)",
+                    backgroundColor: "var(--btn-primary-bg)",
+                    color: "var(--btn-primary-fg)",
                   }}
                 >
                   <IconDownload className="w-3.5 h-3.5" />
@@ -487,15 +487,15 @@ export function SealAndVerify({
 
             {sealCert && (
               <div
-                className="border rounded-[2px] p-3 space-y-2"
+                className="border rounded-[4px] p-3 space-y-2"
                 style={{
-                  borderColor: "var(--accent-cyan)",
-                  backgroundColor: "var(--accent-cyan-soft)",
+                  borderColor: "var(--status-ok)",
+                  backgroundColor: "var(--status-ok-soft)",
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <IconCheck className="w-4 h-4 text-[var(--accent-cyan)]" />
+                    <IconCheck className="w-4 h-4 text-[var(--status-ok)]" />
                     <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
                       SEAL RECORDED
                     </span>
@@ -506,7 +506,7 @@ export function SealAndVerify({
                       onClick={() => {
                         void handleCopyProofId(sealCert.proof_id);
                       }}
-                      className="h-7 px-2 border rounded-[2px] font-mono-tech text-[10px] cursor-pointer"
+                      className="h-7 px-2 border rounded-[3px] font-mono-tech text-[10px] cursor-pointer"
                       style={{
                         borderColor: "var(--border-strong)",
                         backgroundColor: "var(--bg-surface)",
@@ -518,7 +518,7 @@ export function SealAndVerify({
                     <button
                       type="button"
                       onClick={() => downloadCertificateJson(sealCert)}
-                      className="h-7 px-2 border rounded-[2px] font-mono-tech text-[10px] cursor-pointer"
+                      className="h-7 px-2 border rounded-[3px] font-mono-tech text-[10px] cursor-pointer"
                       style={{
                         borderColor: "var(--border-strong)",
                         backgroundColor: "var(--bg-surface)",
@@ -550,7 +550,7 @@ export function SealAndVerify({
         {/* RIGHT COLUMN: VERIFY */}
         <section
           aria-label="Verify a file against a proof certificate"
-          className="border rounded-[2px] min-w-0 flex flex-col"
+          className="border rounded-[4px] min-w-0 flex flex-col overflow-hidden"
           style={{
             borderColor: "var(--border-subtle)",
             backgroundColor: "var(--bg-surface)",
@@ -564,7 +564,7 @@ export function SealAndVerify({
             }}
           >
             <div className="flex items-center gap-2">
-              <IconCheck className="w-4 h-4 text-[var(--accent-cyan)]" />
+              <IconCheck className="w-4 h-4 text-[var(--accent)]" />
               <h2 className="font-mono-tech text-xs font-semibold tracking-wider uppercase text-[var(--text-primary)]">
                 Verify
               </h2>
@@ -725,7 +725,7 @@ export function SealAndVerify({
                   void runVerify(verifyFile, parsedCert);
                 }}
                 disabled={verifying}
-                className="w-full h-8 px-3 border rounded-[2px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full h-8 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-50"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-elevated)",

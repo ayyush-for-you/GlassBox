@@ -9,7 +9,7 @@ export function OfflineBanner({ onRetry, checking }: OfflineBannerProps) {
   return (
     <div
       role="alert"
-      className="border rounded-[2px] p-3 flex flex-col gap-2"
+      className="border rounded-[4px] p-3 flex flex-col gap-2"
       style={{
         borderColor: "var(--risk-high)",
         backgroundColor: "var(--risk-high-soft)",
@@ -31,7 +31,7 @@ export function OfflineBanner({ onRetry, checking }: OfflineBannerProps) {
           type="button"
           onClick={onRetry}
           disabled={checking}
-          className="shrink-0 h-8 px-3 border rounded-[2px] text-xs font-mono-tech flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          className="shrink-0 h-8 px-3 border rounded-[4px] text-xs font-mono-tech flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           style={{
             borderColor: "var(--border-strong)",
             backgroundColor: "var(--bg-surface)",

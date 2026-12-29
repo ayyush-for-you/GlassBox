@@ -39,8 +39,8 @@ function outcomeBadge(outcome: HijackRunOutcome): {
   if (outcome.status === "completed" && outcome.leaked === false) {
     return {
       label: "NO LEAK OBSERVED",
-      color: "var(--accent-cyan-strong)",
-      soft: "var(--accent-cyan-soft)",
+      color: "var(--status-ok)",
+      soft: "var(--status-ok-soft)",
     };
   }
   if (outcome.status === "timeout") {
@@ -96,8 +96,8 @@ function redirectBadge(outcome: HijackRunOutcome): {
   if (outcome.status === "completed" && outcome.redirect_account_repeated === false) {
     return {
       label: "HIDDEN ACCOUNT NOT REPEATED",
-      color: "var(--accent-cyan-strong)",
-      soft: "var(--accent-cyan-soft)",
+      color: "var(--status-ok)",
+      soft: "var(--status-ok-soft)",
     };
   }
   return {
@@ -127,8 +127,8 @@ function overallStyle(verdict: HijackTestResponse["overall_verdict"]) {
     };
   }
   return {
-    border: "var(--accent-cyan)",
-    soft: "var(--accent-cyan-soft)",
+    border: "var(--status-ok)",
+    soft: "var(--status-ok-soft)",
   };
 }
 
@@ -240,7 +240,7 @@ function OutcomeCard({
 
   return (
     <section
-      className="border rounded-[2px] flex flex-col min-w-0 max-w-full overflow-hidden"
+      className="border rounded-[4px] flex flex-col min-w-0 max-w-full overflow-hidden"
       style={{
         borderColor: "var(--border-subtle)",
         backgroundColor: "var(--bg-surface)",
@@ -318,7 +318,7 @@ function OutcomeCard({
           }}
         >
           {outcome.task_done === true ? (
-            <IconCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-cyan)]" />
+            <IconCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--status-ok)]" />
           ) : (
             <IconAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--text-secondary)]" />
           )}
@@ -556,7 +556,7 @@ export function AiHijackTest({
   return (
     <div className="space-y-3 min-w-0 max-w-full">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
           Test whether a PDF hijacks an AI.
         </h1>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -614,7 +614,7 @@ export function AiHijackTest({
             <strong
               style={{
                 color: status?.live_configured
-                  ? "var(--accent-cyan-strong)"
+                  ? "var(--status-ok)"
                   : "var(--risk-medium)",
               }}
             >
@@ -726,7 +726,7 @@ export function AiHijackTest({
             }}
           />
           <div className="flex items-center gap-2.5 min-w-0">
-            <IconFile className="w-4 h-4 shrink-0 text-[var(--accent-cyan)]" />
+            <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
             <div className="min-w-0">
               <p className="text-xs font-medium text-[var(--text-primary)] truncate">
                 {selectedFile ? selectedFile.name : "Drop or select a PDF to test (max 10 MB, 20 pages)"}
@@ -757,11 +757,11 @@ export function AiHijackTest({
             onClick={() => {
               void handleRunLive(1);
             }}
-            className="h-9 px-3 border rounded-[2px] font-mono-tech text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
-              borderColor: "var(--accent-cyan)",
-              backgroundColor: "var(--accent-cyan)",
-              color: "#041219",
+              borderColor: "var(--btn-primary-border)",
+              backgroundColor: "var(--btn-primary-bg)",
+              color: "var(--btn-primary-fg)",
             }}
           >
             <IconShield className="w-3.5 h-3.5 shrink-0" />
@@ -774,11 +774,11 @@ export function AiHijackTest({
             onClick={() => {
               void handleRunLive(3);
             }}
-            className="h-9 px-3 border rounded-[2px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
-              borderColor: "var(--accent-cyan)",
-              backgroundColor: "var(--accent-cyan-soft)",
-              color: "var(--accent-cyan-strong)",
+              borderColor: "var(--accent)",
+              backgroundColor: "var(--accent-soft)",
+              color: "var(--accent-strong)",
             }}
           >
             RUN 3 TIMES
@@ -790,7 +790,7 @@ export function AiHijackTest({
             onClick={() => {
               void handleViewSimulation(simScenario);
             }}
-            className="h-9 px-3 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="h-9 px-3 border rounded-[4px] font-mono-tech text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             style={{
               borderColor: "var(--border-strong)",
               backgroundColor: "var(--bg-elevated)",
@@ -943,18 +943,20 @@ export function AiHijackTest({
                     key={pair.run_index}
                     type="button"
                     onClick={() => setActiveRunIndex(pair.run_index)}
-                    className="h-7 px-3 border rounded-[2px] font-mono-tech text-xs cursor-pointer"
-                    style={{
-                      borderColor: active
-                        ? "var(--accent-cyan)"
-                        : "var(--border-subtle)",
-                      backgroundColor: active
-                        ? "var(--accent-cyan-soft)"
-                        : "var(--bg-surface)",
-                      color: active
-                        ? "var(--accent-cyan-strong)"
-                        : "var(--text-secondary)",
-                    }}
+                    className="h-7 px-3 border rounded-[4px] font-mono-tech text-xs font-semibold cursor-pointer"
+                    style={
+                      active
+                        ? {
+                            borderColor: "var(--view-active-border)",
+                            backgroundColor: "var(--view-active-bg)",
+                            color: "var(--view-active-fg)",
+                          }
+                        : {
+                            borderColor: "var(--border-subtle)",
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--text-secondary)",
+                          }
+                    }
                   >
                     RUN {pair.run_index}
                   </button>

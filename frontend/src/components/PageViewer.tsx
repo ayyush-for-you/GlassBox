@@ -1,7 +1,10 @@
+import { useRef, useState } from "react";
 import type { IndexedFinding, PageInfo, RenderedPage } from "../types/scan";
-import { IconEye } from "./Icons";
+import { formatBytes } from "./Dropzone";
+import { IconEye, IconFile } from "./Icons";
 
 interface PageViewerProps {
+  file: File;
   isImage: boolean;
   currentPage: number;
   pageCount: number;
@@ -17,8 +20,9 @@ interface PageViewerProps {
   loadingContrast: boolean;
   contrastError: string | null;
   visualAidNote: string | null;
-  onToggleHighlights: () => void;
-  onToggleContrast: () => void;
+  onSelectFile: (file: File) => void;
+  onSetShowHighlights: (show: boolean) => void;
+  onSetContrastMode: (enable: boolean) => void;
   onPageChange: (page: number) => void;
   onSelectFinding: (id: string) => void;
 }
@@ -108,8 +112,8 @@ function groupIntoUniqueAreas(
 function boxColors(severity: IndexedFinding["severity"], selected: boolean) {
   if (severity === "high") {
     return {
-      border: "#dc2626",
-      fill: selected ? "rgba(220, 38, 38, 0.38)" : "rgba(220, 38, 38, 0.24)",
+      border: "#ea4b24",
+      fill: selected ? "rgba(234, 75, 36, 0.36)" : "rgba(234, 75, 36, 0.22)",
     };
   }
   if (severity === "medium") {
@@ -119,8 +123,8 @@ function boxColors(severity: IndexedFinding["severity"], selected: boolean) {
     };
   }
   return {
-    border: "#0891b2",
-    fill: selected ? "rgba(8, 145, 178, 0.34)" : "rgba(8, 145, 178, 0.20)",
+    border: "#475569",
+    fill: selected ? "rgba(71, 85, 105, 0.34)" : "rgba(71, 85, 105, 0.20)",
   };
 }
 
@@ -148,6 +152,7 @@ function formatCategoryShort(category: IndexedFinding["category"]): string {
 }
 
 export function PageViewer({
+  file,
   isImage,
   currentPage,
   pageCount,
@@ -163,16 +168,24 @@ export function PageViewer({
   loadingContrast,
   contrastError,
   visualAidNote,
-  onToggleHighlights,
-  onToggleContrast,
+  onSelectFile,
+  onSetShowHighlights,
+  onSetContrastMode,
   onPageChange,
   onSelectFinding,
 }: PageViewerProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
+
   const refWidth = renderedPage?.width || pageInfo?.width || 0;
   const refHeight = renderedPage?.height || pageInfo?.height || 0;
   const rotation = renderedPage?.rotation ?? pageInfo?.rotation ?? 0;
 
   const uniqueAreas = groupIntoUniqueAreas(findingsOnPage, refWidth, refHeight);
+
+  const cleanedVisualAidNote = (visualAidNote || "")
+    .replace(/^visual aid only[.:,\s-]*/i, "")
+    .trim();
 
   function handleAreaClick(area: HighlightArea) {
     if (area.findings.length === 1) {
@@ -184,30 +197,122 @@ export function PageViewer({
     onSelectFinding(area.findings[nextIdx].id);
   }
 
+  function handleFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) {
+      return;
+    }
+    const nextFile = fileList[0];
+    if (nextFile) {
+      onSelectFile(nextFile);
+    }
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+  }
+
   return (
     <section
-      aria-label="PDF page preview"
-      className="border rounded-[2px] flex flex-col min-w-0"
+      aria-label="File preview"
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!dragging) {
+          setDragging(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        setDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        handleFiles(e.dataTransfer.files);
+      }}
+      className="border rounded-[4px] flex flex-col min-w-0 lg:h-full overflow-hidden"
       style={{
-        borderColor: "var(--border-subtle)",
+        borderColor: dragging ? "var(--accent)" : "var(--border-subtle)",
         backgroundColor: "var(--bg-surface)",
       }}
     >
+      {/* Top file metadata bar */}
       <div
-        className="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2"
+        className="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
+        style={{
+          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
+          <span className="font-mono-tech text-xs font-medium text-[var(--text-primary)] truncate max-w-[260px] sm:max-w-[340px]">
+            {file.name}
+          </span>
+          <span className="font-mono-tech text-[11px] text-[var(--text-secondary)] shrink-0">
+            {formatBytes(file.size)}
+          </span>
+          {!isImage && (
+            <span className="font-mono-tech text-[11px] text-[var(--text-secondary)] shrink-0">
+              {pageCount} {pageCount === 1 ? "page" : "pages"}
+            </span>
+          )}
+          {pageInfo && (
+            <span className="hidden sm:inline font-mono-tech text-[11px] text-[var(--text-muted)] shrink-0">
+              {pageInfo.width} x {pageInfo.height} {isImage ? "px" : "pt"}
+            </span>
+          )}
+          {rotation !== 0 && (
+            <span
+              className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px] shrink-0"
+              style={{
+                borderColor: "var(--accent)",
+                color: "var(--accent-strong)",
+                backgroundColor: "var(--accent-soft)",
+              }}
+            >
+              ROTATED {rotation} deg
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            className="hidden"
+            onChange={(e) => handleFiles(e.target.files)}
+          />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="h-7 px-2.5 border rounded-[4px] font-mono-tech text-[11px] cursor-pointer"
+            style={{
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-elevated)",
+              color: "var(--text-primary)",
+            }}
+          >
+            CHANGE FILE
+          </button>
+        </div>
+      </div>
+
+      {/* View toolbar: page navigation + projector-clear segmented view switch */}
+      <div
+        className="px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-elevated)",
         }}
       >
         <div className="flex flex-wrap items-center gap-2">
-          {!isImage && (
+          {!isImage ? (
             <>
               <button
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => onPageChange(currentPage - 1)}
-                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-7 px-2 border rounded-[3px] font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-surface)",
@@ -216,14 +321,14 @@ export function PageViewer({
               >
                 PREV
               </button>
-              <span className="font-mono-tech text-xs text-[var(--text-primary)] px-1">
+              <span className="font-mono-tech text-[11px] text-[var(--text-primary)] px-0.5">
                 PAGE {currentPage} / {pageCount}
               </span>
               <button
                 type="button"
                 disabled={currentPage >= pageCount}
                 onClick={() => onPageChange(currentPage + 1)}
-                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-7 px-2 border rounded-[3px] font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-surface)",
@@ -232,82 +337,121 @@ export function PageViewer({
               >
                 NEXT
               </button>
+              <span className="font-mono-tech text-[11px] text-[var(--text-secondary)] pl-1">
+                {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
+              </span>
             </>
-          )}
-          {isImage && (
-            <span className="font-mono-tech text-xs text-[var(--text-primary)] px-1">
-              {contrastMode ? "CONTRAST VIEW" : "IMAGE PREVIEW"}
-            </span>
-          )}
-          {rotation !== 0 && (
-            <span
-              className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px]"
-              style={{
-                borderColor: "var(--accent-cyan)",
-                color: "var(--accent-cyan-strong)",
-              }}
-            >
-              ROTATED {rotation} deg
+          ) : (
+            <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+              {contrastMode ? "Showing: Contrast view" : "Showing: Original"}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {!isImage && (
+        {/* High-contrast projector-clear segmented view switch */}
+        <div
+          role="group"
+          aria-label={isImage ? "Image view mode" : "Page overlay mode"}
+          className="inline-flex items-center p-0.5 border rounded-[4px] gap-0.5"
+          style={{
+            borderColor: "var(--border-strong)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          {!isImage ? (
             <>
-              <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-                {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
-              </span>
               <button
                 type="button"
-                onClick={onToggleHighlights}
-                aria-pressed={showHighlights}
-                className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs flex items-center gap-1.5 cursor-pointer"
-                style={{
-                  borderColor: showHighlights
-                    ? "var(--accent-cyan)"
-                    : "var(--border-strong)",
-                  backgroundColor: showHighlights
-                    ? "var(--accent-cyan-soft)"
-                    : "var(--bg-surface)",
-                  color: showHighlights
-                    ? "var(--accent-cyan-strong)"
-                    : "var(--text-secondary)",
-                }}
+                onClick={() => onSetShowHighlights(false)}
+                aria-pressed={!showHighlights}
+                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                style={
+                  !showHighlights
+                    ? {
+                        backgroundColor: "var(--view-active-bg)",
+                        color: "var(--view-active-fg)",
+                        borderColor: "var(--view-active-border)",
+                      }
+                    : {
+                        backgroundColor: "transparent",
+                        color: "var(--text-secondary)",
+                        borderColor: "transparent",
+                      }
+                }
               >
-                <IconEye className="w-3.5 h-3.5" />
-                <span>{showHighlights ? "HIGHLIGHTS ON" : "HIGHLIGHTS OFF"}</span>
+                Original
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetShowHighlights(true)}
+                aria-pressed={showHighlights}
+                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                style={
+                  showHighlights
+                    ? {
+                        backgroundColor: "var(--view-active-bg)",
+                        color: "var(--view-active-fg)",
+                        borderColor: "var(--view-active-border)",
+                      }
+                    : {
+                        backgroundColor: "transparent",
+                        color: "var(--text-secondary)",
+                        borderColor: "transparent",
+                      }
+                }
+              >
+                <IconEye className="w-3.5 h-3.5 shrink-0" />
+                <span>Highlights</span>
               </button>
             </>
-          )}
-          {isImage && (
-            <button
-              type="button"
-              onClick={onToggleContrast}
-              aria-pressed={contrastMode}
-              disabled={loadingContrast}
-              className="h-7 px-2.5 border rounded-[2px] font-mono-tech text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              style={{
-                borderColor: contrastMode
-                  ? "var(--accent-cyan)"
-                  : "var(--border-strong)",
-                backgroundColor: contrastMode
-                  ? "var(--accent-cyan-soft)"
-                  : "var(--bg-surface)",
-                color: contrastMode
-                  ? "var(--accent-cyan-strong)"
-                  : "var(--text-secondary)",
-              }}
-            >
-              <IconEye className="w-3.5 h-3.5" />
-              <span>
-                {loadingContrast
-                  ? "BUILDING VIEW..."
-                  : contrastMode
-                    ? "CONTRAST VIEW: ON"
-                    : "CONTRAST VIEW: OFF"}
-              </span>
-            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onSetContrastMode(false)}
+                aria-pressed={!contrastMode}
+                disabled={loadingContrast}
+                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                style={
+                  !contrastMode
+                    ? {
+                        backgroundColor: "var(--view-active-bg)",
+                        color: "var(--view-active-fg)",
+                        borderColor: "var(--view-active-border)",
+                      }
+                    : {
+                        backgroundColor: "transparent",
+                        color: "var(--text-secondary)",
+                        borderColor: "transparent",
+                      }
+                }
+              >
+                Original
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetContrastMode(true)}
+                aria-pressed={contrastMode}
+                disabled={loadingContrast}
+                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                style={
+                  contrastMode
+                    ? {
+                        backgroundColor: "var(--view-active-bg)",
+                        color: "var(--view-active-fg)",
+                        borderColor: "var(--view-active-border)",
+                      }
+                    : {
+                        backgroundColor: "transparent",
+                        color: "var(--text-secondary)",
+                        borderColor: "transparent",
+                      }
+                }
+              >
+                <IconEye className="w-3.5 h-3.5 shrink-0" />
+                <span>{loadingContrast ? "Building..." : "Contrast view"}</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -315,7 +459,7 @@ export function PageViewer({
       {isImage && contrastMode && (
         <div
           role="note"
-          className="px-3 py-1.5 border-b text-[11px]"
+          className="px-3 py-1.5 border-b text-[11px] shrink-0"
           style={{
             borderColor: "var(--risk-medium)",
             backgroundColor: "var(--risk-medium-soft)",
@@ -326,7 +470,7 @@ export function PageViewer({
             Visual aid only:
           </span>
           <span>
-            {visualAidNote ||
+            {cleanedVisualAidNote ||
               "Highlights contrast or compression differences to help inspect possible pasted patches; not proof of editing."}
           </span>
         </div>
@@ -335,7 +479,7 @@ export function PageViewer({
       {isImage && contrastError && (
         <div
           role="alert"
-          className="px-3 py-1.5 border-b text-[11px]"
+          className="px-3 py-1.5 border-b text-[11px] shrink-0"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -346,9 +490,10 @@ export function PageViewer({
         </div>
       )}
 
+      {/* Document/image preview canvas */}
       <div
-        className="p-3 flex items-center justify-center min-h-[340px] max-h-[calc(100vh-225px)] overflow-auto panel-scroll"
-        style={{ backgroundColor: "var(--code-bg)" }}
+        className="flex-1 min-h-[280px] overflow-auto p-3 flex items-center justify-center panel-scroll"
+        style={{ backgroundColor: "var(--bg-viewer)" }}
       >
         {rendering && !renderedPage && (
           <div className="font-mono-tech text-xs text-[var(--text-secondary)] py-12">
@@ -359,7 +504,7 @@ export function PageViewer({
         {renderError && !renderedPage && (
           <div
             role="alert"
-            className="border rounded-[2px] px-3 py-2 text-xs"
+            className="border rounded-[4px] px-3 py-2 text-xs"
             style={{
               borderColor: "var(--risk-high)",
               backgroundColor: "var(--risk-high-soft)",
@@ -382,7 +527,7 @@ export function PageViewer({
                     : `Rendered PDF page ${currentPage}`
               }
               draggable={false}
-              className="block max-h-[calc(100vh-258px)] w-auto max-w-full select-none"
+              className="block max-h-[520px] lg:max-h-[calc(100vh-270px)] w-auto max-w-full select-none"
             />
 
             {!isImage && showHighlights && refWidth > 0 && refHeight > 0 && (
@@ -441,7 +586,7 @@ export function PageViewer({
                         height: `${heightPct}%`,
                         border: `${selected ? 3 : 2}px ${area.isOffPage ? "dashed" : "solid"} ${colors.border}`,
                         backgroundColor: colors.fill,
-                        boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.9)",
+                        outline: "1px solid rgba(255, 255, 255, 0.9)",
                         zIndex: selected ? 20 : 10,
                       }}
                     >

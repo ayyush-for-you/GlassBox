@@ -13,7 +13,7 @@ const LAYERS = [
     index: "02",
     label: "HIDDEN TEXT",
     detail: "Low-contrast, tiny, off-page, and overlay text",
-    accent: "var(--accent-cyan)",
+    accent: "var(--accent-strong)",
   },
   {
     index: "03",
@@ -28,8 +28,8 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
     <section
       role="status"
       aria-live="polite"
-      aria-label="Scanning PDF layers"
-      className="border rounded-[2px] px-6 py-7 min-h-[248px] flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12 overflow-hidden"
+      aria-label="Scanning file layers"
+      className="border rounded-[4px] px-6 py-7 min-h-[248px] flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12 overflow-hidden"
       style={{
         borderColor: "var(--border-subtle)",
         backgroundColor: "var(--bg-surface)",
@@ -64,10 +64,10 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
           {/* Middle plane: Hidden text layer */}
           <div className="gb-layer gb-layer-hidden">
             <div className="flex items-center justify-between px-2.5 pt-2">
-              <span className="font-mono-tech text-[8px] tracking-wider text-[var(--accent-cyan-strong)]">
+              <span className="font-mono-tech text-[8px] tracking-wider text-[var(--accent-strong)]">
                 02 HIDDEN TEXT
               </span>
-              <span className="w-1.5 h-1.5 bg-[var(--accent-cyan)]" />
+              <span className="w-1.5 h-1.5 bg-[var(--accent)]" />
             </div>
             <div className="px-2.5 pt-3 space-y-2.5">
               <div
@@ -80,7 +80,7 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
               <div className="space-y-1.5">
                 <div
                   className="h-1.5 w-4/5 border border-dashed"
-                  style={{ borderColor: "var(--accent-cyan)" }}
+                  style={{ borderColor: "var(--accent)" }}
                 />
                 <div
                   className="h-1.5 w-3/5 border border-dashed"
@@ -128,9 +128,9 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
       <div className="min-w-0 max-w-sm space-y-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 bg-[var(--accent-cyan)]" />
+            <span className="inline-block w-2 h-2 bg-[var(--accent)]" />
             <p className="text-sm font-medium text-[var(--text-primary)]">
-              Scanning PDF layers...
+              Scanning file layers...
             </p>
           </div>
           {filename && (

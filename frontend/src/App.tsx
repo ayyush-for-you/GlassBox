@@ -60,7 +60,7 @@ export function App() {
         apiOnline={apiOnline}
       />
 
-      <main className="flex-1 w-full max-w-[1260px] mx-auto px-3 sm:px-4 py-3 min-w-0">
+      <main className="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-4 py-2.5 min-w-0">
         {activeTab === "check-clean" && (
           <CheckAndClean
             apiOnline={apiOnline}
