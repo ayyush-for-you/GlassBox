@@ -9,7 +9,8 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from backend.config import (
     ALLOWED_CORS_ORIGINS,
@@ -206,3 +207,18 @@ def get_seal(proof_id: str) -> SealCertificate:
             detail="Proof ID was not found on the server.",
         )
     return record
+
+
+# Serve the built React frontend (single-server mode) when frontend/dist exists.
+_FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+_FRONTEND_INDEX_FILE = _FRONTEND_DIST_DIR / "index.html"
+_FRONTEND_ASSETS_DIR = _FRONTEND_DIST_DIR / "assets"
+
+if _FRONTEND_ASSETS_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(_FRONTEND_ASSETS_DIR)), name="assets")
+
+if _FRONTEND_INDEX_FILE.is_file():
+    @app.get("/", include_in_schema=False)
+    def serve_frontend_index() -> FileResponse:
+        """Serve the built Glassbox web app at the root URL."""
+        return FileResponse(str(_FRONTEND_INDEX_FILE), media_type="text/html")

@@ -734,3 +734,13 @@ def test_clean_handles_non_latin_filename_and_warnings() -> None:
     encoded_utf8_2 = cd2.split("filename*=UTF-8''", 1)[1].split(";", 1)[0]
     assert unquote(encoded_utf8_2) == "cleaned_चालान🔒.pdf"
 
+
+def test_serves_built_frontend_index() -> None:
+    dist_index = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist" / "index.html"
+    if not dist_index.is_file():
+        pytest.skip("frontend/dist/index.html not built")
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "Glassbox" in resp.text
+
