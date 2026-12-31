@@ -29,11 +29,7 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
       role="status"
       aria-live="polite"
       aria-label="Scanning file layers"
-      className="border rounded-[4px] px-6 py-7 min-h-[248px] flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12 overflow-hidden"
-      style={{
-        borderColor: "var(--border-subtle)",
-        backgroundColor: "var(--bg-surface)",
-      }}
+      className="gb-glass rounded-[18px] px-6 py-8 min-h-[260px] flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12 overflow-hidden"
     >
       <div className="gb-stage shrink-0" aria-hidden="true">
         <div className="gb-stack">
@@ -67,23 +63,23 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
               <span className="font-mono-tech text-[8px] tracking-wider text-[var(--accent-strong)]">
                 02 HIDDEN TEXT
               </span>
-              <span className="w-1.5 h-1.5 bg-[var(--accent)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--teal)]" />
             </div>
             <div className="px-2.5 pt-3 space-y-2.5">
               <div
-                className="h-2.5 w-full border border-dashed"
+                className="h-2.5 w-full border border-dashed rounded-[3px]"
                 style={{
-                  borderColor: "var(--risk-high)",
-                  backgroundColor: "var(--risk-high-soft)",
+                  borderColor: "var(--teal)",
+                  backgroundColor: "var(--teal-soft)",
                 }}
               />
               <div className="space-y-1.5">
                 <div
-                  className="h-1.5 w-4/5 border border-dashed"
+                  className="h-1.5 w-4/5 border border-dashed rounded-[3px]"
                   style={{ borderColor: "var(--accent)" }}
                 />
                 <div
-                  className="h-1.5 w-3/5 border border-dashed"
+                  className="h-1.5 w-3/5 border border-dashed rounded-[3px]"
                   style={{
                     borderColor: "var(--risk-medium)",
                     backgroundColor: "var(--risk-medium-soft)",
@@ -91,10 +87,10 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
                 />
               </div>
               <div
-                className="h-3.5 w-2/3 border border-dashed"
+                className="h-3.5 w-2/3 border border-dashed rounded-[3px]"
                 style={{
-                  borderColor: "var(--risk-high)",
-                  backgroundColor: "var(--risk-high-soft)",
+                  borderColor: "var(--teal)",
+                  backgroundColor: "var(--accent-soft)",
                 }}
               />
             </div>
@@ -128,8 +124,8 @@ export function ScanLoader({ filename }: ScanLoaderProps) {
       <div className="min-w-0 max-w-sm space-y-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 bg-[var(--accent)]" />
-            <p className="text-sm font-medium text-[var(--text-primary)]">
+            <span className="inline-block w-2 h-2 rounded-full bg-[var(--teal)]" />
+            <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
               Scanning file layers...
             </p>
           </div>

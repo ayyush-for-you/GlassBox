@@ -10,22 +10,19 @@ export function HeroLayerScene({
   onNavigateTab,
 }: HeroLayerSceneProps) {
   return (
-    <div className="w-full h-full min-h-[360px] lg:min-h-0 relative flex flex-col items-center justify-center gap-3 lg:gap-0">
-      {/* Top-left clickable glass card (outside edge-fade mask so always crisp) */}
+    <div className="w-full h-full min-h-[380px] lg:min-h-0 relative flex flex-col items-center justify-center gap-3 lg:gap-0">
+      {/* Top-left clickable glass card overlapping the upper-left edge of the 3D stack */}
       <button
         type="button"
         data-glass-card="check"
         onClick={onSelectFileClick}
-        className="w-full max-w-[260px] lg:max-w-[228px] lg:absolute lg:top-8 lg:left-2 z-20 border rounded-[4px] px-3 py-2.5 text-left cursor-pointer gb-enter gb-d5 hover:border-[#ea4b24]"
-        style={{
-          backgroundColor: "var(--start-glass-bg)",
-          borderColor: "var(--start-glass-border)",
-          backdropFilter: "blur(8px)",
-          WebkitBackdropFilter: "blur(8px)",
-        }}
+        className="gb-glass rounded-[18px] w-full max-w-[260px] lg:max-w-[228px] lg:absolute lg:top-[74px] lg:left-[64px] z-20 px-4 py-3 text-left cursor-pointer gb-enter gb-d5 hover:border-[var(--teal)] transition-colors"
       >
         <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 bg-[#ea4b24] shrink-0" />
+          <span
+            className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundImage: "var(--violet-gradient)" }}
+          />
           <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
             Check &amp; Clean
           </span>
@@ -35,29 +32,33 @@ export function HeroLayerScene({
         </p>
       </button>
 
-      {/* 4 translucent CSS 3D slabs with soft edge fade into the background */}
+      {/* Larger 4-slab teal-to-violet CSS 3D stack */}
       <div
-        className="gb-slab-viewport gb-enter gb-d4 min-h-[260px] lg:min-h-0"
+        className="gb-slab-viewport gb-enter gb-d4 min-h-[280px] lg:min-h-0"
         aria-label="Isometric stack of four layers: Visible page, Hidden text, Metadata, and Safe Copy"
       >
         <div className="gb-slab-stack">
           {/* Slab 4 (bottom): Safe Copy — NO verified tick or corner */}
-          <div className="gb-slab gb-slab-safe flex flex-col justify-between p-2.5">
+          <div className="gb-slab gb-slab-safe flex flex-col justify-between p-3">
             <div className="space-y-1.5">
               <div
-                className="h-3 w-3/4"
-                style={{ backgroundColor: "var(--border-strong)" }}
+                className="h-3 w-3/4 rounded-[3px]"
+                style={{ backgroundColor: "var(--glass-border-strong)" }}
               />
               <div
-                className="h-1.5 w-full"
-                style={{ backgroundColor: "var(--border-subtle)" }}
+                className="h-1.5 w-full rounded-[3px]"
+                style={{ backgroundColor: "var(--glass-border)" }}
               />
               <div
-                className="h-1.5 w-2/3"
-                style={{ backgroundColor: "var(--border-subtle)" }}
+                className="h-1.5 w-2/3 rounded-[3px]"
+                style={{ backgroundColor: "var(--glass-border)" }}
               />
             </div>
-            <div className="flex items-center justify-end">
+            <div className="flex items-center justify-end gap-1.5">
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: "var(--teal)" }}
+              />
               <span
                 data-slab-label="safe"
                 className="font-mono-tech text-[10px] font-semibold tracking-wider text-[var(--text-primary)]"
@@ -67,68 +68,72 @@ export function HeroLayerScene({
             </div>
           </div>
 
-          {/* Slab 3: Metadata (teal accent key/value rows) */}
-          <div className="gb-slab gb-slab-meta flex flex-col justify-between p-2.5">
+          {/* Slab 3: Metadata (violet/teal key/value rows) */}
+          <div className="gb-slab gb-slab-meta flex flex-col justify-between p-3">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <div
-                  className="h-1.5 w-9"
-                  style={{ backgroundColor: "var(--start-teal)" }}
+                  className="h-1.5 w-10 rounded-[3px]"
+                  style={{ backgroundColor: "var(--teal)" }}
                 />
                 <div
-                  className="h-1.5 w-16"
-                  style={{ backgroundColor: "var(--border-strong)" }}
+                  className="h-1.5 w-16 rounded-[3px]"
+                  style={{ backgroundColor: "var(--glass-border-strong)" }}
                 />
               </div>
               <div className="flex items-center gap-2">
                 <div
-                  className="h-1.5 w-11"
-                  style={{ backgroundColor: "var(--start-teal)" }}
+                  className="h-1.5 w-12 rounded-[3px]"
+                  style={{ backgroundColor: "var(--teal)" }}
                 />
                 <div
-                  className="h-1.5 w-14"
-                  style={{ backgroundColor: "var(--border-strong)" }}
+                  className="h-1.5 w-14 rounded-[3px]"
+                  style={{ backgroundColor: "var(--glass-border-strong)" }}
                 />
               </div>
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <span
-                className="w-1.5 h-1.5"
-                style={{ backgroundColor: "var(--start-teal)" }}
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: "var(--accent)" }}
               />
               <span
                 data-slab-label="metadata"
                 className="font-mono-tech text-[10px] font-semibold tracking-wider"
-                style={{ color: "var(--start-teal)" }}
+                style={{ color: "var(--teal-bright)" }}
               >
                 Metadata
               </span>
             </div>
           </div>
 
-          {/* Slab 2: Hidden text (vermilion dashed lines + flat scan line) */}
-          <div className="gb-slab gb-slab-hidden flex flex-col justify-between p-2.5">
+          {/* Slab 2: Hidden text (teal-violet dashed lines + scan line) */}
+          <div className="gb-slab gb-slab-hidden flex flex-col justify-between p-3">
             <div className="space-y-2">
               <div
-                className="h-3 w-4/5 border border-dashed"
+                className="h-3 w-4/5 rounded-[4px] border border-dashed"
                 style={{
-                  borderColor: "#ea4b24",
-                  backgroundColor: "rgba(234, 75, 36, 0.16)",
+                  borderColor: "var(--teal)",
+                  backgroundColor: "rgba(159, 240, 236, 0.16)",
                 }}
               />
               <div
-                className="h-3.5 w-3/4 border border-dashed"
+                className="h-3.5 w-3/4 rounded-[4px] border border-dashed"
                 style={{
-                  borderColor: "#ea4b24",
-                  backgroundColor: "rgba(234, 75, 36, 0.2)",
+                  borderColor: "var(--accent)",
+                  backgroundColor: "rgba(111, 90, 220, 0.24)",
                 }}
               />
             </div>
             <div className="flex items-center justify-end gap-1.5">
-              <span className="w-1.5 h-1.5 bg-[#ea4b24]" />
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: "var(--teal)" }}
+              />
               <span
                 data-slab-label="hidden"
-                className="font-mono-tech text-[10px] font-semibold tracking-wider text-[#ea4b24]"
+                className="font-mono-tech text-[10px] font-semibold tracking-wider"
+                style={{ color: "var(--teal)" }}
               >
                 Hidden text
               </span>
@@ -137,20 +142,29 @@ export function HeroLayerScene({
           </div>
 
           {/* Slab 1 (top): Visible page with dark redaction bar */}
-          <div className="gb-slab gb-slab-visible flex flex-col justify-between p-2.5">
+          <div className="gb-slab gb-slab-visible flex flex-col justify-between p-3">
             <div className="space-y-1.5">
               <div
-                className="h-3.5 w-full"
-                style={{ backgroundColor: "var(--border-strong)" }}
+                className="h-3.5 w-full rounded-[3px]"
+                style={{ backgroundColor: "var(--glass-border-strong)" }}
               />
               <div
-                className="h-1.5 w-5/6"
-                style={{ backgroundColor: "var(--border-subtle)" }}
+                className="h-1.5 w-5/6 rounded-[3px]"
+                style={{ backgroundColor: "var(--glass-border)" }}
               />
-              <div className="h-3 w-3/4 bg-[#09090b] border border-[var(--border-strong)]" />
+              <div
+                className="h-3 w-3/4 rounded-[3px] border"
+                style={{
+                  backgroundColor: "#09090b",
+                  borderColor: "var(--glass-border-strong)",
+                }}
+              />
             </div>
             <div className="flex items-center justify-end gap-1.5">
-              <span className="w-1.5 h-1.5 bg-[var(--text-secondary)]" />
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: "var(--teal-bright)" }}
+              />
               <span
                 data-slab-label="visible"
                 className="font-mono-tech text-[10px] font-semibold tracking-wider text-[var(--text-primary)]"
@@ -162,23 +176,17 @@ export function HeroLayerScene({
         </div>
       </div>
 
-      {/* Bottom-right clickable glass card (outside edge-fade mask so always crisp) */}
+      {/* Bottom-right clickable glass card overlapping the lower-right outer edge of the 3D stack */}
       <button
         type="button"
         data-glass-card="ai"
         onClick={() => onNavigateTab("ai-hijack")}
-        className="w-full max-w-[260px] lg:max-w-[244px] lg:absolute lg:bottom-8 lg:right-2 z-20 border rounded-[4px] px-3 py-2.5 text-left cursor-pointer gb-enter gb-d6 hover:border-[var(--start-teal)]"
-        style={{
-          backgroundColor: "var(--start-glass-bg)",
-          borderColor: "var(--start-glass-border)",
-          backdropFilter: "blur(8px)",
-          WebkitBackdropFilter: "blur(8px)",
-        }}
+        className="gb-glass rounded-[18px] w-full max-w-[260px] lg:max-w-[244px] lg:absolute lg:bottom-[72px] lg:right-[36px] z-20 px-4 py-3 text-left cursor-pointer gb-enter gb-d6 hover:border-[var(--teal)] transition-colors"
       >
         <div className="flex items-center gap-2">
           <span
-            className="inline-block w-2 h-2 shrink-0"
-            style={{ backgroundColor: "var(--start-teal)" }}
+            className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: "var(--teal)" }}
           />
           <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
             AI Hijack Test

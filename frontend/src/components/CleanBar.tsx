@@ -43,7 +43,7 @@ export function CleanStatusMessages({
       {cleanError && (
         <div
           role="alert"
-          className="border rounded-[4px] px-2.5 py-2 flex items-start gap-2 text-xs"
+          className="border rounded-[12px] px-2.5 py-2 flex items-start gap-2 text-xs"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -57,7 +57,7 @@ export function CleanStatusMessages({
 
       {cleanSummary && (
         <div
-          className="border rounded-[4px] px-2.5 py-2 font-mono-tech text-[11px] text-[var(--text-primary)] [overflow-wrap:anywhere]"
+          className="border rounded-[12px] px-2.5 py-2 font-mono-tech text-[11px] text-[var(--text-primary)] [overflow-wrap:anywhere]"
           style={{
             borderColor: "var(--status-ok)",
             backgroundColor: "var(--status-ok-soft)",
@@ -70,7 +70,7 @@ export function CleanStatusMessages({
       {safeCopySealError && (
         <div
           role="alert"
-          className="border rounded-[4px] px-2.5 py-2 flex items-start gap-2 text-xs"
+          className="border rounded-[12px] px-2.5 py-2 flex items-start gap-2 text-xs"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -84,7 +84,7 @@ export function CleanStatusMessages({
 
       {safeCopyCert && (
         <div
-          className="border rounded-[4px] px-2.5 py-2 space-y-1.5"
+          className="border rounded-[12px] px-2.5 py-2 space-y-1.5"
           style={{
             borderColor: "var(--status-ok)",
             backgroundColor: "var(--bg-elevated)",
@@ -97,12 +97,7 @@ export function CleanStatusMessages({
             <button
               type="button"
               onClick={() => downloadCertificateJson(safeCopyCert)}
-              className="h-6 px-2 border rounded-[3px] font-mono-tech text-[10px] shrink-0 cursor-pointer"
-              style={{
-                borderColor: "var(--border-strong)",
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-primary)",
-              }}
+              className="gb-btn-glass h-6 px-2.5 font-mono-tech text-[10px] shrink-0 cursor-pointer"
             >
               RE-DOWNLOAD JSON
             </button>
@@ -173,7 +168,7 @@ export function CleanStatusMessages({
       {warnings.length > 0 && (
         <div
           role="alert"
-          className="border rounded-[4px] p-2.5 space-y-1.5"
+          className="border rounded-[12px] p-2.5 space-y-1.5"
           style={{
             borderColor: "var(--risk-medium)",
             backgroundColor: "var(--risk-medium-soft)",
@@ -219,10 +214,10 @@ export function CleanActionFooter({
 }: CleanActionFooterProps) {
   return (
     <div
-      className="px-3 py-2.5 border-t shrink-0 space-y-2"
+      className="px-3.5 py-2.5 border-t shrink-0 space-y-2"
       style={{
-        borderColor: "var(--border-subtle)",
-        backgroundColor: "var(--bg-surface)",
+        borderColor: "var(--glass-border)",
+        backgroundColor: "var(--bg-elevated)",
       }}
     >
       <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
@@ -236,12 +231,7 @@ export function CleanActionFooter({
           type="button"
           onClick={onDownloadClean}
           disabled={disabled || cleaning}
-          className="flex-1 min-w-[138px] h-9 px-2.5 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
-          style={{
-            borderColor: "var(--btn-primary-border)",
-            backgroundColor: "var(--btn-primary-bg)",
-            color: "var(--btn-primary-fg)",
-          }}
+          className="gb-btn-primary flex-1 min-w-[144px] h-9 px-4 font-display text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <IconDownload className="w-3.5 h-3.5 shrink-0" />
           <span>{cleaning ? "BUILDING..." : "Download Safe Copy"}</span>
@@ -252,12 +242,7 @@ export function CleanActionFooter({
             type="button"
             onClick={onSealSafeCopy}
             disabled={disabled || sealingSafeCopy}
-            className="flex-1 min-w-[138px] h-9 px-2.5 border rounded-[4px] text-xs font-mono-tech font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
-            style={{
-              borderColor: "var(--border-strong)",
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--text-primary)",
-            }}
+            className="gb-btn-glass flex-1 min-w-[144px] h-9 px-4 font-display text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
           >
             <IconShield className="w-3.5 h-3.5 shrink-0" />
             <span>{sealingSafeCopy ? "SEALING..." : "Seal this Safe Copy"}</span>

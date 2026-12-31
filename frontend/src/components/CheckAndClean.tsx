@@ -560,7 +560,7 @@ export function CheckAndClean({
       {scanError && (
         <div
           role="alert"
-          className="border rounded-[4px] px-3 py-2.5 flex items-start gap-2.5 text-sm"
+          className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-sm"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -580,34 +580,27 @@ export function CheckAndClean({
         <>
           {/* One slim row of real KPI tiles only */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
-            <div
-              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
+            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Total Findings
               </span>
-              <span className="font-mono-tech text-base font-semibold leading-none text-[var(--text-primary)]">
+              <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)]">
                 {scanResult.findings.length}
               </span>
             </div>
 
             <div
-              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
+              className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0"
               style={{
-                borderColor: highCount > 0 ? "var(--risk-high)" : "var(--border-subtle)",
+                borderColor: highCount > 0 ? "var(--risk-high)" : "var(--glass-border)",
                 borderLeftWidth: highCount > 0 ? "3px" : "1px",
-                backgroundColor: "var(--bg-surface)",
               }}
             >
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 High
               </span>
               <span
-                className="font-mono-tech text-base font-semibold leading-none"
+                className="font-display text-lg font-bold leading-none"
                 style={{
                   color: highCount > 0 ? "var(--risk-high)" : "var(--text-primary)",
                 }}
@@ -616,37 +609,25 @@ export function CheckAndClean({
               </span>
             </div>
 
-            <div
-              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
+            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Low
               </span>
-              <span className="font-mono-tech text-base font-semibold leading-none text-[var(--text-primary)] flex items-baseline gap-1.5">
+              <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)] flex items-baseline gap-1.5">
                 <span>{lowCount}</span>
                 {mediumCount > 0 && (
-                  <span className="text-[10px] font-medium text-[var(--risk-medium)]">
+                  <span className="font-mono-tech text-[10px] font-medium text-[var(--risk-medium)]">
                     +{mediumCount} med
                   </span>
                 )}
               </span>
             </div>
 
-            <div
-              className="border rounded-[4px] px-2.5 py-1.5 flex items-baseline justify-between gap-2 min-w-0"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
+            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 {isImage ? "Pixel Size" : "Pages"}
               </span>
-              <span className="font-mono-tech text-sm font-semibold leading-none text-[var(--text-primary)] truncate">
+              <span className="font-display text-base font-bold leading-none text-[var(--text-primary)] truncate">
                 {isImage && activePageInfo
                   ? `${activePageInfo.width} x ${activePageInfo.height}`
                   : scanResult.page_count}
@@ -655,11 +636,11 @@ export function CheckAndClean({
           </div>
 
           <div
-            className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-2.5 items-stretch min-w-0 ${
+            className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-3 items-stretch min-w-0 ${
               apiOnline === false
-                ? "lg:h-[calc(100vh-158px)]"
-                : "lg:h-[calc(100vh-68px)]"
-            } lg:min-h-[360px]`}
+                ? "lg:h-[calc(100vh-220px)]"
+                : "lg:h-[calc(100vh-134px)]"
+            } lg:min-h-[340px]`}
           >
             <PageViewer
               file={selectedFile}

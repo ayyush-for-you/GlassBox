@@ -132,20 +132,20 @@ export function FindingsPanel({
         onClick={(e) => {
           void handleCopyEvidence(e, finding);
         }}
-        className="px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] shrink-0 cursor-pointer"
+        className="px-2.5 py-0.5 border rounded-full font-mono-tech text-[10px] shrink-0 cursor-pointer"
         style={{
           borderColor:
             status === "failed"
               ? "var(--risk-high)"
               : status === "copied"
                 ? "var(--status-ok)"
-                : "var(--border-strong)",
+                : "var(--glass-border-strong)",
           backgroundColor:
             status === "failed"
               ? "var(--risk-high-soft)"
               : status === "copied"
                 ? "var(--status-ok-soft)"
-                : "var(--bg-surface)",
+                : "var(--glass-bg)",
           color:
             status === "failed"
               ? "var(--risk-high)"
@@ -216,17 +216,13 @@ export function FindingsPanel({
   return (
     <aside
       aria-label="Inspection report"
-      className="border rounded-[4px] flex flex-col min-w-0 lg:h-full max-h-[680px] lg:max-h-none overflow-hidden"
-      style={{
-        borderColor: "var(--border-subtle)",
-        backgroundColor: "var(--bg-surface)",
-      }}
+      className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 lg:h-full max-h-[680px] lg:max-h-none overflow-hidden"
     >
       {/* Fixed report header: real counts and summary only */}
       <div
-        className="px-3 py-2.5 border-b shrink-0 space-y-1.5"
+        className="px-3.5 py-2.5 border-b shrink-0 space-y-1"
         style={{
-          borderColor: "var(--border-subtle)",
+          borderColor: "var(--glass-border)",
           backgroundColor: "var(--bg-elevated)",
         }}
       >
@@ -238,7 +234,7 @@ export function FindingsPanel({
             <button
               type="button"
               onClick={onCloseMachineView}
-              className="font-mono-tech text-[10px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+              className="font-mono-tech text-[10px] font-semibold text-[var(--teal)] hover:underline cursor-pointer"
             >
               Back to findings
             </button>
@@ -249,7 +245,7 @@ export function FindingsPanel({
           )}
         </div>
 
-        <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+        <h2 className="font-display text-base font-semibold tracking-tight text-[var(--text-primary)] leading-snug">
           {showMachinePane
             ? "Machine view: flagged text"
             : findings.length === 0
@@ -269,9 +265,9 @@ export function FindingsPanel({
           <div className="space-y-2.5" aria-label="Machine view: flagged text">
             {flaggedOnPage.length === 0 ? (
               <div
-                className="border rounded-[4px] p-3.5 text-xs text-[var(--text-secondary)]"
+                className="border rounded-[12px] p-3.5 text-xs text-[var(--text-secondary)]"
                 style={{
-                  borderColor: "var(--border-subtle)",
+                  borderColor: "var(--glass-border)",
                   backgroundColor: "var(--bg-elevated)",
                 }}
               >
@@ -310,9 +306,9 @@ export function FindingsPanel({
                         onSelectFinding(finding);
                       }
                     }}
-                    className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
+                    className="w-full text-left border rounded-[12px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
                     style={{
-                      borderColor: selected ? sevColor : "var(--border-subtle)",
+                      borderColor: selected ? sevColor : "var(--glass-border)",
                       borderLeftWidth: "3px",
                       borderLeftColor: sevColor,
                       backgroundColor: selected ? sevSoft : "var(--bg-elevated)",
@@ -334,9 +330,9 @@ export function FindingsPanel({
                     </div>
 
                     <div
-                      className="font-mono-tech text-[11px] leading-snug px-2 py-1.5 border rounded-[2px] break-words whitespace-pre-wrap"
+                      className="font-mono-tech text-[11px] leading-snug px-2.5 py-1.5 border rounded-[8px] break-words whitespace-pre-wrap"
                       style={{
-                        borderColor: "var(--border-subtle)",
+                        borderColor: "var(--glass-border)",
                         backgroundColor: "var(--code-bg)",
                         color: "var(--text-primary)",
                       }}
@@ -368,7 +364,7 @@ export function FindingsPanel({
         {isImage && (
           <div
             role="note"
-            className="border rounded-[4px] px-2.5 py-2 space-y-1 text-[11px]"
+            className="border rounded-[12px] px-3 py-2 space-y-1 text-[11px]"
             style={{
               borderColor: "var(--risk-medium)",
               backgroundColor: "var(--risk-medium-soft)",
@@ -386,7 +382,7 @@ export function FindingsPanel({
 
         {findings.length === 0 && (
           <div
-            className="border rounded-[4px] p-3.5 space-y-2"
+            className="border rounded-[12px] p-3.5 space-y-2"
             style={{
               borderColor: "var(--status-ok)",
               backgroundColor: "var(--status-ok-soft)",
@@ -406,9 +402,9 @@ export function FindingsPanel({
 
         {findings.length > 0 && contentFindings.length === 0 && (
           <div
-            className="border rounded-[4px] px-3 py-2 text-xs text-[var(--text-secondary)]"
+            className="border rounded-[12px] px-3 py-2 text-xs text-[var(--text-secondary)]"
             style={{
-              borderColor: "var(--border-subtle)",
+              borderColor: "var(--glass-border)",
               backgroundColor: "var(--bg-elevated)",
             }}
           >
@@ -457,11 +453,11 @@ export function FindingsPanel({
                           onSelectFinding(finding);
                         }
                       }}
-                      className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
+                      className="w-full text-left border rounded-[12px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
                           ? group.colorVar
-                          : "var(--border-subtle)",
+                          : "var(--glass-border)",
                         backgroundColor: selected
                           ? group.softVar
                           : "var(--bg-elevated)",
@@ -479,9 +475,9 @@ export function FindingsPanel({
                       </div>
 
                       <div
-                        className="font-mono-tech text-[11px] leading-snug px-2 py-1.5 border rounded-[2px] break-words whitespace-pre-wrap"
+                        className="font-mono-tech text-[11px] leading-snug px-2.5 py-1.5 border rounded-[8px] break-words whitespace-pre-wrap"
                         style={{
-                          borderColor: "var(--border-subtle)",
+                          borderColor: "var(--glass-border)",
                           backgroundColor: "var(--code-bg)",
                           color: "var(--text-primary)",
                         }}
@@ -509,9 +505,9 @@ export function FindingsPanel({
 
         {metadataFindings.length > 0 && (
           <div
-            className="border rounded-[4px]"
+            className="border rounded-[12px] overflow-hidden"
             style={{
-              borderColor: "var(--border-subtle)",
+              borderColor: "var(--glass-border)",
               backgroundColor: "var(--bg-elevated)",
             }}
           >
@@ -560,11 +556,11 @@ export function FindingsPanel({
                           onSelectFinding(finding);
                         }
                       }}
-                      className="w-full text-left border rounded-[3px] p-2 space-y-1 cursor-pointer min-w-0"
+                      className="w-full text-left border rounded-[10px] p-2 space-y-1 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
-                          ? "var(--accent)"
-                          : "var(--border-subtle)",
+                          ? "var(--teal)"
+                          : "var(--glass-border)",
                         backgroundColor: selected
                           ? "var(--accent-soft)"
                           : "var(--bg-elevated)",
@@ -597,9 +593,9 @@ export function FindingsPanel({
         {categoryStats.length > 0 && (
           <div
             aria-label="Findings by category"
-            className="border rounded-[4px] p-2.5 space-y-1.5"
+            className="border rounded-[12px] p-3 space-y-2"
             style={{
-              borderColor: "var(--border-subtle)",
+              borderColor: "var(--glass-border)",
               backgroundColor: "var(--bg-elevated)",
             }}
           >
@@ -623,7 +619,7 @@ export function FindingsPanel({
                       {categoryLabel(category)}
                     </span>
                     <div
-                      className="h-2 w-full rounded-[1px] overflow-hidden"
+                      className="h-2 w-full rounded-full overflow-hidden"
                       style={{ backgroundColor: "var(--bg-surface)" }}
                     >
                       <div

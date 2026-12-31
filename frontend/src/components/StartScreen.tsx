@@ -100,7 +100,7 @@ export function StartScreen({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={`relative flex flex-col justify-between min-w-0 ${
-        hasBanner ? "gap-3" : "lg:h-[calc(100vh-66px)] lg:min-h-[540px]"
+        hasBanner ? "gap-3" : "lg:h-[calc(100vh-78px)] lg:min-h-[530px]"
       }`}
     >
       <input
@@ -115,14 +115,14 @@ export function StartScreen({
       {dragging && (
         <div
           aria-hidden="true"
-          className="fixed inset-4 z-50 border-2 border-dashed rounded-[4px] flex flex-col items-center justify-center gap-2 pointer-events-none"
+          className="fixed inset-4 z-50 border-2 border-dashed rounded-[18px] flex flex-col items-center justify-center gap-2 pointer-events-none"
           style={{
-            borderColor: "#ea4b24",
-            backgroundColor: "rgba(234, 75, 36, 0.12)",
+            borderColor: "var(--teal)",
+            backgroundColor: "rgba(111, 90, 220, 0.14)",
             color: "var(--text-primary)",
           }}
         >
-          <IconUpload className="w-8 h-8 text-[#ea4b24]" />
+          <IconUpload className="w-8 h-8 text-[var(--teal)]" />
           <span className="font-display text-base font-semibold tracking-tight">
             Drop a PDF, PNG, or JPG file anywhere to scan
           </span>
@@ -137,7 +137,7 @@ export function StartScreen({
           {scanError && (
             <div
               role="alert"
-              className="border rounded-[4px] px-3 py-2 flex items-start gap-2.5 text-xs"
+              className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-xs"
               style={{
                 borderColor: "var(--risk-high)",
                 backgroundColor: "var(--risk-high-soft)",
@@ -152,9 +152,9 @@ export function StartScreen({
       )}
 
       {/* Main two-column hero on desktop, one centred column on small screens */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,50%)_minmax(0,50%)] gap-8 lg:gap-6 items-center min-w-0 py-4 lg:py-0">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,48%)_minmax(0,52%)] gap-8 lg:gap-4 items-center min-w-0 py-4 lg:py-0">
         {/* LEFT COLUMN */}
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left justify-center min-w-0 max-w-[580px] mx-auto lg:mx-0">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left justify-center min-w-0 max-w-[560px] mx-auto lg:mx-0">
           <h1
             data-hero-headline="true"
             className="font-display font-bold tracking-[-0.03em] leading-[1.02] text-[clamp(2.65rem,5.2vw,4.35rem)]"
@@ -174,18 +174,13 @@ export function StartScreen({
             Find hidden text in PDFs, location data in photos, and remove metadata with a Safe Copy.
           </p>
 
-          {/* Primary + glass outline action row */}
-          <div className="mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 gb-enter gb-d4">
+          {/* Primary violet gradient pill + glass outline pill action row */}
+          <div className="mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-3 gb-enter gb-d4">
             <button
               type="button"
               disabled={isBusy}
               onClick={openPicker}
-              className="h-10 px-5 border rounded-[4px] font-display text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              style={{
-                backgroundColor: "var(--start-primary-bg)",
-                borderColor: "var(--start-primary-border)",
-                color: "var(--start-primary-fg)",
-              }}
+              className="gb-btn-primary h-10 px-5 font-display text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <IconUpload className="w-4 h-4 shrink-0" />
               <span>Select a file</span>
@@ -196,14 +191,7 @@ export function StartScreen({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onLoadSample(poisonedSample)}
-                className="h-10 px-4 border rounded-[4px] font-display text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-[#ea4b24]"
-                style={{
-                  backgroundColor: "var(--start-glass-bg)",
-                  borderColor: "var(--start-glass-border)",
-                  color: "var(--text-primary)",
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                }}
+                className="gb-btn-glass h-10 px-5 font-display text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loadingSampleId === poisonedSample.id
                   ? "Loading..."
@@ -213,7 +201,7 @@ export function StartScreen({
           </div>
 
           {/* Small links for the other two samples */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1 text-xs gb-enter gb-d4">
+          <div className="mt-3 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1 text-xs gb-enter gb-d4">
             <span className="text-[var(--text-muted)]">Other samples:</span>
             {secondarySamples.map((sample) => (
               <button
@@ -221,7 +209,7 @@ export function StartScreen({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onLoadSample(sample)}
-                className="underline underline-offset-4 text-[var(--text-secondary)] hover:text-[var(--start-teal)] cursor-pointer disabled:opacity-50"
+                className="underline underline-offset-4 text-[var(--text-secondary)] hover:text-[var(--teal)] cursor-pointer disabled:opacity-50"
               >
                 {loadingSampleId === sample.id ? "Loading..." : sample.label}
               </button>
@@ -231,7 +219,7 @@ export function StartScreen({
           {/* Three real facts split by hairlines */}
           <div
             className="mt-6 pt-4 border-t grid grid-cols-3 w-full max-w-[440px] gb-enter gb-d5"
-            style={{ borderColor: "var(--border-subtle)" }}
+            style={{ borderColor: "var(--glass-border)" }}
           >
             {FACTS.map((fact, idx) => (
               <div
@@ -239,7 +227,7 @@ export function StartScreen({
                 className={`${idx > 0 ? "border-l pl-3 sm:pl-4" : ""} ${
                   idx < 2 ? "pr-3 sm:pr-4" : ""
                 } flex flex-col items-center lg:items-start`}
-                style={{ borderColor: "var(--border-subtle)" }}
+                style={{ borderColor: "var(--glass-border)" }}
               >
                 <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight whitespace-nowrap">
                   {fact.value}
@@ -252,7 +240,7 @@ export function StartScreen({
           </div>
         </div>
 
-        {/* RIGHT HALF: 4 translucent CSS 3D slabs + 2 clickable glass cards */}
+        {/* RIGHT HALF: larger teal-to-violet 4-slab stack + 2 overlapping edge glass cards */}
         <div className="w-full h-full min-h-0 flex items-center justify-center min-w-0">
           <HeroLayerScene
             onSelectFileClick={openPicker}

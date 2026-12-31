@@ -4,7 +4,6 @@ import { AiHijackTest } from "./components/AiHijackTest";
 import { CheckAndClean } from "./components/CheckAndClean";
 import { Header } from "./components/Header";
 import { SealAndVerify } from "./components/SealAndVerify";
-import { Sidebar } from "./components/Sidebar";
 import { runThemeTransition } from "./hooks/useThemeTransition";
 import type { AppTab, ThemeMode } from "./types/scan";
 
@@ -58,113 +57,93 @@ export function App() {
     setResetSignal((n) => n + 1);
   }
 
-  const showHeroShell = activeTab === "check-clean" && !checkViewActive;
+  function handleTabChange(tab: AppTab) {
+    if (tab === "check-clean" && activeTab === "check-clean" && checkViewActive) {
+      setResetSignal((n) => n + 1);
+    }
+    setActiveTab(tab);
+  }
 
-  // Keep <main> and its tab child at the exact same tree position so switching
-  // between Header (start screen) and Sidebar (dashboard) never unmounts CheckAndClean.
+  const isStartScreen = activeTab === "check-clean" && !checkViewActive;
+
+  // Unified header + faint square grid behind every tab and stable <main> slot
+  // so CheckAndClean is never unmounted mid-scan.
   return (
     <div
-      className={`min-h-screen w-full max-w-full flex flex-col overflow-x-clip relative ${
-        showHeroShell ? "" : "lg:flex-row"
-      }`}
-      style={
-        showHeroShell ? { backgroundColor: "var(--start-canvas)" } : undefined
-      }
+      className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip relative"
+      style={{ backgroundColor: "var(--bg-canvas)" }}
     >
-      {showHeroShell && (
-        <svg
-          aria-hidden="true"
-          className="fixed inset-0 w-full h-full pointer-events-none z-0"
-        >
-          <defs>
-            <pattern
-              id="gb-start-bg-grid"
-              width="32"
-              height="32"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 32 0 L 0 0 0 32"
-                fill="none"
-                stroke="var(--start-grid)"
-                strokeWidth="1"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#gb-start-bg-grid)" />
-        </svg>
-      )}
-
-      {showHeroShell ? (
-        <Header
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          apiOnline={apiOnline}
-          isStartScreen
-        />
-      ) : (
-        <Sidebar
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          onBrandClick={handleBrandClick}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          apiOnline={apiOnline}
-        />
-      )}
-
-      <main
-        className={`flex-1 min-w-0 relative z-10 ${
-          showHeroShell
-            ? "w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2"
-            : "px-3 py-2.5 lg:h-screen lg:overflow-y-auto panel-scroll"
-        }`}
+      <svg
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full pointer-events-none z-0"
       >
-        <div
-          className={`w-full mx-auto min-w-0 ${
-            showHeroShell ? "" : "max-w-[1280px]"
-          }`}
-        >
-          {activeTab === "check-clean" && (
-            <CheckAndClean
-              apiOnline={apiOnline}
-              checkingHealth={checkingHealth}
-              onRetryHealth={() => {
-                void runHealthCheck();
-              }}
-              onApiStatusChange={setApiOnline}
-              onNavigateTab={setActiveTab}
-              onViewActiveChange={setCheckViewActive}
-              resetSignal={resetSignal}
+        <defs>
+          <pattern
+            id="gb-app-bg-grid"
+            width="32"
+            height="32"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M 32 0 L 0 0 0 32"
+              fill="none"
+              stroke="var(--grid-line)"
+              strokeWidth="1"
             />
-          )}
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#gb-app-bg-grid)" />
+      </svg>
 
-          {activeTab === "seal-verify" && (
-            <SealAndVerify
-              apiOnline={apiOnline}
-              checkingHealth={checkingHealth}
-              onRetryHealth={() => {
-                void runHealthCheck();
-              }}
-              onApiStatusChange={setApiOnline}
-            />
-          )}
+      <Header
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        onBrandClick={handleBrandClick}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        apiOnline={apiOnline}
+        isStartScreen={isStartScreen}
+      />
 
-          {activeTab === "ai-hijack" && (
-            <AiHijackTest
-              apiOnline={apiOnline}
-              checkingHealth={checkingHealth}
-              onRetryHealth={() => {
-                void runHealthCheck();
-              }}
-              onApiStatusChange={setApiOnline}
-            />
-          )}
-        </div>
+      <main className="flex-1 min-w-0 relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2.5">
+        {activeTab === "check-clean" && (
+          <CheckAndClean
+            apiOnline={apiOnline}
+            checkingHealth={checkingHealth}
+            onRetryHealth={() => {
+              void runHealthCheck();
+            }}
+            onApiStatusChange={setApiOnline}
+            onNavigateTab={setActiveTab}
+            onViewActiveChange={setCheckViewActive}
+            resetSignal={resetSignal}
+          />
+        )}
+
+        {activeTab === "seal-verify" && (
+          <SealAndVerify
+            apiOnline={apiOnline}
+            checkingHealth={checkingHealth}
+            onRetryHealth={() => {
+              void runHealthCheck();
+            }}
+            onApiStatusChange={setApiOnline}
+          />
+        )}
+
+        {activeTab === "ai-hijack" && (
+          <AiHijackTest
+            apiOnline={apiOnline}
+            checkingHealth={checkingHealth}
+            onRetryHealth={() => {
+              void runHealthCheck();
+            }}
+            onApiStatusChange={setApiOnline}
+          />
+        )}
       </main>
     </div>
   );
 }
+
 export default App;
