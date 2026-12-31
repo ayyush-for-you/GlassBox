@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IndexedFinding, PageInfo, RenderedPage } from "../types/scan";
 import { formatBytes } from "./Dropzone";
 import { IconEye, IconFile } from "./Icons";
@@ -17,6 +17,7 @@ interface PageViewerProps {
   showHighlights: boolean;
   machineView: boolean;
   contrastMode: boolean;
+  imageViewMode: "original" | "compare" | "contrast";
   contrastUrl: string | null;
   loadingContrast: boolean;
   contrastError: string | null;
@@ -24,7 +25,7 @@ interface PageViewerProps {
   onSelectFile: (file: File) => void;
   onSetShowHighlights: (show: boolean) => void;
   onToggleMachineView: () => void;
-  onSetContrastMode: (enable: boolean) => void;
+  onSetImageViewMode: (mode: "original" | "compare" | "contrast") => void;
   onPageChange: (page: number) => void;
   onSelectFinding: (id: string | null) => void;
 }
@@ -167,6 +168,7 @@ export function PageViewer({
   showHighlights,
   machineView,
   contrastMode,
+  imageViewMode,
   contrastUrl,
   loadingContrast,
   contrastError,
@@ -174,12 +176,49 @@ export function PageViewer({
   onSelectFile,
   onSetShowHighlights,
   onToggleMachineView,
-  onSetContrastMode,
+  onSetImageViewMode,
   onPageChange,
   onSelectFinding,
 }: PageViewerProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const compareContainerRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [splitPct, setSplitPct] = useState(50);
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+
+  useEffect(() => {
+    setSplitPct(50);
+  }, [file]);
+
+  function updateSplitFromClientX(clientX: number) {
+    const el = compareContainerRef.current;
+    if (!el) {
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    const raw = ((clientX - rect.left) / rect.width) * 100;
+    setSplitPct(Math.max(0, Math.min(100, raw)));
+  }
+
+  function handleSplitKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const step = e.shiftKey ? 1 : 5;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      setSplitPct((prev) => Math.max(0, prev - step));
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setSplitPct((prev) => Math.min(100, prev + step));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setSplitPct(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setSplitPct(100);
+    }
+  }
 
   const refWidth = renderedPage?.width || pageInfo?.width || 0;
   const refHeight = renderedPage?.height || pageInfo?.height || 0;
@@ -347,7 +386,11 @@ export function PageViewer({
             </>
           ) : (
             <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-              {contrastMode ? "Showing: Contrast view" : "Showing: Original"}
+              {imageViewMode === "compare"
+                ? `Compare: ${Math.round(splitPct)}% original`
+                : imageViewMode === "contrast"
+                  ? "Showing: Contrast view"
+                  : "Showing: Original"}
             </span>
           )}
         </div>
@@ -413,12 +456,12 @@ export function PageViewer({
               <>
                 <button
                   type="button"
-                  onClick={() => onSetContrastMode(false)}
-                  aria-pressed={!contrastMode}
+                  onClick={() => onSetImageViewMode("original")}
+                  aria-pressed={imageViewMode === "original"}
                   disabled={loadingContrast}
                   className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                   style={
-                    !contrastMode
+                    imageViewMode === "original"
                       ? {
                           backgroundColor: "var(--view-active-bg)",
                           color: "var(--view-active-fg)",
@@ -435,12 +478,34 @@ export function PageViewer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSetContrastMode(true)}
-                  aria-pressed={contrastMode}
+                  onClick={() => onSetImageViewMode("compare")}
+                  aria-pressed={imageViewMode === "compare"}
+                  disabled={loadingContrast}
+                  className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  style={
+                    imageViewMode === "compare"
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                          borderColor: "var(--view-active-border)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          color: "var(--text-secondary)",
+                          borderColor: "transparent",
+                        }
+                  }
+                >
+                  {loadingContrast && imageViewMode !== "contrast" ? "Building..." : "Compare"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetImageViewMode("contrast")}
+                  aria-pressed={imageViewMode === "contrast"}
                   disabled={loadingContrast}
                   className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
                   style={
-                    contrastMode
+                    imageViewMode === "contrast"
                       ? {
                           backgroundColor: "var(--view-active-bg)",
                           color: "var(--view-active-fg)",
@@ -486,7 +551,7 @@ export function PageViewer({
         </div>
       </div>
 
-      {isImage && contrastMode && (
+      {isImage && (imageViewMode === "contrast" || imageViewMode === "compare") && contrastMode && (
         <div
           role="note"
           className="px-3 py-1.5 border-b text-[11px] shrink-0"
@@ -551,11 +616,18 @@ export function PageViewer({
         )}
 
         {renderedPage && (
-          <div className="relative inline-block max-w-full border border-[var(--border-strong)] bg-white">
+          <div
+            ref={compareContainerRef}
+            className="relative inline-block max-w-full border border-[var(--border-strong)] bg-white select-none"
+          >
             <img
-              src={isImage && contrastMode && contrastUrl ? contrastUrl : renderedPage.blobUrl}
+              src={
+                isImage && imageViewMode === "contrast" && contrastUrl
+                  ? contrastUrl
+                  : renderedPage.blobUrl
+              }
               alt={
-                isImage && contrastMode
+                isImage && imageViewMode === "contrast"
                   ? "Contrast view visual aid"
                   : isImage
                     ? "Rendered upright image preview"
@@ -564,6 +636,130 @@ export function PageViewer({
               draggable={false}
               className="block max-h-[520px] lg:max-h-[calc(100vh-192px)] w-auto max-w-full select-none"
             />
+
+            {isImage && imageViewMode === "compare" && contrastUrl && (
+              <>
+                <img
+                  src={contrastUrl}
+                  alt="Contrast view visual aid overlay"
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+                  style={{ clipPath: `inset(0 0 0 ${splitPct}%)` }}
+                />
+
+                {/* Corner labels */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 left-2 px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] font-semibold pointer-events-none"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  ORIGINAL
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 right-2 px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] font-semibold pointer-events-none"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--accent)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  CONTRAST
+                </span>
+
+                {/* Pointer drag track (mouse & touch) */}
+                <div
+                  className="absolute inset-0 cursor-ew-resize"
+                  style={{ touchAction: "none" }}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setIsDraggingSplit(true);
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    updateSplitFromClientX(e.clientX);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!isDraggingSplit && e.buttons === 0) {
+                      return;
+                    }
+                    updateSplitFromClientX(e.clientX);
+                  }}
+                  onPointerUp={(e) => {
+                    setIsDraggingSplit(false);
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    }
+                  }}
+                  onPointerCancel={() => setIsDraggingSplit(false)}
+                />
+
+                {/* Flat vertical divider line */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 bottom-0 w-0.5 pointer-events-none"
+                  style={{
+                    left: `${splitPct}%`,
+                    transform: "translateX(-50%)",
+                    backgroundColor: "var(--accent)",
+                  }}
+                />
+
+                {/* Focusable keyboard & mouse slider handle */}
+                <div
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="Compare original and contrast view"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(splitPct)}
+                  aria-valuetext={`${Math.round(splitPct)}% original, ${100 - Math.round(splitPct)}% contrast view`}
+                  onKeyDown={handleSplitKeyDown}
+                  className="absolute top-1/2 w-7 h-7 border rounded-[2px] flex items-center justify-center cursor-ew-resize"
+                  style={{
+                    left: `${splitPct}%`,
+                    transform: "translate(-50%, -50%)",
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--accent)",
+                    color: "var(--text-primary)",
+                    touchAction: "none",
+                  }}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingSplit(true);
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    updateSplitFromClientX(e.clientX);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!isDraggingSplit && e.buttons === 0) {
+                      return;
+                    }
+                    updateSplitFromClientX(e.clientX);
+                  }}
+                  onPointerUp={(e) => {
+                    setIsDraggingSplit(false);
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    }
+                  }}
+                  onPointerCancel={() => setIsDraggingSplit(false)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 4l-3 4 3 4M10 4l3 4-3 4" strokeLinecap="square" />
+                  </svg>
+                </div>
+              </>
+            )}
 
             {!isImage && showHighlights && refWidth > 0 && refHeight > 0 && (
               <div className="absolute inset-0 overflow-hidden">

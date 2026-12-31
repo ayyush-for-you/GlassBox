@@ -68,6 +68,7 @@ export function CheckAndClean({
   const [cleanSummary, setCleanSummary] = useState<string | null>(null);
 
   const [contrastMode, setContrastMode] = useState(false);
+  const [imageViewMode, setImageViewMode] = useState<"original" | "compare" | "contrast">("original");
   const [contrastUrl, setContrastUrl] = useState<string | null>(null);
   const [loadingContrast, setLoadingContrast] = useState(false);
   const [contrastError, setContrastError] = useState<string | null>(null);
@@ -131,6 +132,7 @@ export function CheckAndClean({
     setCleanError(null);
     setCleanSummary(null);
     setContrastMode(false);
+    setImageViewMode("original");
     setContrastUrl(null);
     setLoadingContrast(false);
     setContrastError(null);
@@ -416,16 +418,18 @@ export function CheckAndClean({
     }
   }
 
-  async function handleSetContrastMode(enable: boolean) {
+  async function handleSetImageViewMode(mode: "original" | "compare" | "contrast") {
     if (!selectedFile || !scanResult) {
       return;
     }
-    if (!enable) {
+    if (mode === "original") {
       setContrastMode(false);
+      setImageViewMode("original");
       return;
     }
     if (contrastUrlRef.current) {
       setContrastMode(true);
+      setImageViewMode(mode);
       return;
     }
 
@@ -447,6 +451,7 @@ export function CheckAndClean({
       setContrastUrl(rendered.blobUrl);
       setVisualAidNote(rendered.visualAidNote);
       setContrastMode(true);
+      setImageViewMode(mode);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -670,6 +675,7 @@ export function CheckAndClean({
               showHighlights={showHighlights}
               machineView={machineView}
               contrastMode={contrastMode}
+              imageViewMode={imageViewMode}
               contrastUrl={contrastUrl}
               loadingContrast={loadingContrast}
               contrastError={contrastError}
@@ -679,8 +685,8 @@ export function CheckAndClean({
               }}
               onSetShowHighlights={setShowHighlights}
               onToggleMachineView={() => setMachineView((v) => !v)}
-              onSetContrastMode={(enable) => {
-                void handleSetContrastMode(enable);
+              onSetImageViewMode={(mode) => {
+                void handleSetImageViewMode(mode);
               }}
               onPageChange={handlePageChange}
               onSelectFinding={setSelectedFindingId}
