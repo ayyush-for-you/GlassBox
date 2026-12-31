@@ -7,6 +7,7 @@ interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: (event: React.MouseEvent<HTMLButtonElement>) => void;
   apiOnline: boolean | null;
+  isStartScreen?: boolean;
 }
 
 const TABS: { id: AppTab; label: string }[] = [
@@ -21,17 +22,22 @@ export function Header({
   theme,
   onToggleTheme,
   apiOnline,
+  isStartScreen = false,
 }: HeaderProps) {
   return (
     <header
-      className="w-full max-w-full border-b shrink-0"
+      className={`w-full max-w-full border-b shrink-0 relative z-10 ${
+        isStartScreen ? "gb-enter gb-d0" : ""
+      }`}
       style={{
-        backgroundColor: "var(--bg-surface)",
+        backgroundColor: isStartScreen
+          ? "var(--start-canvas)"
+          : "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
       }}
     >
-      <div className="w-full max-w-[1320px] mx-auto px-3 sm:px-4 h-12 flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 shrink-0">
+      <div className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 py-2 md:py-0 md:h-12 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 shrink-0 order-1">
           <IconCube className="w-5 h-5 text-[var(--accent)]" />
           <span className="font-mono-tech text-xs sm:text-sm font-semibold tracking-[0.14em] text-[var(--text-primary)]">
             GLASSBOX
@@ -39,7 +45,7 @@ export function Header({
         </div>
 
         <nav
-          className="gb-nav-shell min-w-0 overflow-x-auto"
+          className="gb-nav-shell order-3 md:order-2 w-full md:w-auto justify-center min-w-0"
           aria-label="Primary sections"
         >
           {TABS.map((tab) => {
@@ -59,7 +65,7 @@ export function Header({
           })}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 order-2 md:order-3">
           <div
             className="flex items-center gap-1.5 px-2 h-8 border rounded-[4px] font-mono-tech text-[10px] sm:text-[11px]"
             style={{
@@ -78,7 +84,7 @@ export function Header({
               style={{
                 backgroundColor:
                   apiOnline === true
-                    ? "var(--status-ok)"
+                    ? "var(--start-teal)"
                     : apiOnline === false
                       ? "var(--risk-high)"
                       : "var(--text-muted)",
