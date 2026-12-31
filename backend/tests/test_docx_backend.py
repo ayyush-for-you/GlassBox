@@ -429,3 +429,154 @@ def test_docx_limits_corruption_encryption_xxe_and_render_rejection() -> None:
     clean_data = (SAMPLES_DIR / "clean_document.docx").read_bytes()
     resp = client.post("/render", files={"file": ("clean_document.docx", clean_data, DOCX_MIME)})
     assert resp.status_code == 415
+
+
+def test_mc_ignorable_namespaces_preserved_and_orphaned_rels_removed() -> None:
+    ns_attrs = (
+        ' xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+        ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
+        ' xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"'
+        ' xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"'
+        ' xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"'
+        ' xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid"'
+        ' mc:Ignorable="w14 w15 wp14 w16cid"'
+    )
+    expected_ns = {
+        "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
+        "w14": "http://schemas.microsoft.com/office/word/2010/wordml",
+        "w15": "http://schemas.microsoft.com/office/word/2012/wordml",
+        "wp14": "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing",
+        "w16cid": "http://schemas.microsoft.com/office/word/2016/wordml/cid",
+    }
+
+    doc_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f"<w:document{ns_attrs}>"
+        "<w:body>"
+        "<w:p><w:r><w:t>Visible paragraph</w:t></w:r></w:p>"
+        '<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>Vanished secret text</w:t></w:r></w:p>'
+        '<w:p><w:del w:id="1" w:author="Editor"><w:r><w:delText>Deleted text</w:delText></w:r></w:del></w:p>'
+        "<w:sectPr/></w:body></w:document>"
+    )
+    settings_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f"<w:settings{ns_attrs}>"
+        "<w:trackRevisions/>"
+        "<w:zoom w:percent=\"100\"/>"
+        "</w:settings>"
+    )
+    footnotes_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f"<w:footnotes{ns_attrs}>"
+        '<w:footnote w:id="1"><w:p><w:r><w:t>Footnote text</w:t></w:r></w:p></w:footnote>'
+        "</w:footnotes>"
+    )
+    endnotes_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f"<w:endnotes{ns_attrs}>"
+        '<w:endnote w:id="1"><w:p><w:r><w:t>Endnote text</w:t></w:r></w:p></w:endnote>'
+        "</w:endnotes>"
+    )
+    header_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f"<w:hdr{ns_attrs}>"
+        "<w:p><w:r><w:t>Header text</w:t></w:r></w:p>"
+        "</w:hdr>"
+    )
+    comments_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:comment w:id="0" w:author="Reviewer"><w:p><w:r><w:t>Note</w:t></w:r></w:p></w:comment>'
+        "</w:comments>"
+    )
+    comments_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.invalid/c" TargetMode="External"/>'
+        "</Relationships>"
+    )
+    doc_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/>'
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>'
+        '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/>'
+        '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'
+        "</Relationships>"
+    )
+
+    data = _build_docx(
+        doc_xml,
+        doc_rels=doc_rels,
+        settings_xml=settings_xml,
+        extra_parts={
+            "word/footnotes.xml": footnotes_xml.encode("utf-8"),
+            "word/endnotes.xml": endnotes_xml.encode("utf-8"),
+            "word/header1.xml": header_xml.encode("utf-8"),
+            "word/comments.xml": comments_xml.encode("utf-8"),
+            "word/_rels/comments.xml.rels": comments_rels.encode("utf-8"),
+            "word/vbaProject.bin": b"VBA",
+            "word/_rels/vbaProject.bin.rels": comments_rels.encode("utf-8"),
+            "customXml/item1.xml": b"<custom/>",
+            "customXml/_rels/item1.xml.rels": comments_rels.encode("utf-8"),
+        },
+    )
+
+    clean_resp = client.post("/clean", files={"file": ("ignorable.docx", data, DOCX_MIME)})
+    assert clean_resp.status_code == 200
+
+    mc_ignorable_attr = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable"
+    checked_parts = [
+        "word/document.xml",
+        "word/settings.xml",
+        "word/footnotes.xml",
+        "word/endnotes.xml",
+        "word/header1.xml",
+    ]
+
+    with zipfile.ZipFile(io.BytesIO(clean_resp.content), "r") as zf:
+        names = set(zf.namelist())
+        # Orphaned .rels files MUST be removed along with their dropped owners.
+        assert "word/comments.xml" not in names
+        assert "word/_rels/comments.xml.rels" not in names
+        assert "word/vbaProject.bin" not in names
+        assert "word/_rels/vbaProject.bin.rels" not in names
+        assert "customXml/item1.xml" not in names
+        assert "customXml/_rels/item1.xml.rels" not in names
+        assert "_rels/.rels" in names
+        assert "word/_rels/document.xml.rels" in names
+
+        # Check every cleaned XML part that carries mc:Ignorable.
+        for name in names:
+            if not name.lower().endswith(".xml"):
+                continue
+            raw = zf.read(name)
+            root = ET.fromstring(raw)
+            ignorable = root.get(mc_ignorable_attr)
+            if not ignorable:
+                continue
+
+            root_ns: dict[str, str] = {}
+            for event, item in ET.iterparse(io.BytesIO(raw), events=("start-ns", "start")):
+                if event == "start-ns":
+                    prefix, uri = item
+                    root_ns[prefix] = uri
+                elif event == "start":
+                    break
+
+            assert "mc" in root_ns, f"{name} lost 'mc' prefix declaration"
+            for pfx in ignorable.split():
+                assert pfx in root_ns, f"{name} lists '{pfx}' in mc:Ignorable without declaring xmlns:{pfx}"
+                if pfx in expected_ns:
+                    assert root_ns[pfx] == expected_ns[pfx]
+
+        for part in checked_parts:
+            assert part in names
+            part_root = ET.fromstring(zf.read(part))
+            assert part_root.get(mc_ignorable_attr) == "w14 w15 wp14 w16cid"
+
+    rescan = client.post("/scan", files={"file": ("cleaned_ignorable.docx", clean_resp.content, DOCX_MIME)})
+    assert rescan.status_code == 200
+    assert rescan.json()["finding_count"] == 0

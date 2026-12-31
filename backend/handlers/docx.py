@@ -5,11 +5,13 @@ from __future__ import annotations
 import io
 import posixpath
 import re
+import threading
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Optional
 from xml.etree import ElementTree as ET
+from xml.sax.saxutils import quoteattr
 
 from PIL import Image
 
@@ -729,6 +731,135 @@ def _parse_document_background(
     return (None, None)
 
 
+_ET_NS_LOCK = threading.Lock()
+_XMLNS_DECL_RE = re.compile(r'\b(xmlns(?::[A-Za-z_][\w.-]*)?)\s*=')
+
+
+def _extract_xml_namespaces(
+    raw: bytes,
+    part_name: str,
+) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """Return (root_ns_declarations, uri_to_prefix_map) from raw OOXML bytes."""
+    if _DOCTYPE_OR_ENTITY_RE.search(raw):
+        raise InvalidFileError(
+            f"DOCX XML in '{part_name}' contains disallowed DOCTYPE or ENTITY declarations."
+        )
+
+    root_ns: list[tuple[str, str]] = []
+    seen_root_attrs: set[str] = set()
+    uri_to_prefix: dict[str, str] = {}
+    root_started = False
+
+    try:
+        for event, elem in ET.iterparse(io.BytesIO(raw), events=("start-ns", "start")):
+            if event == "start-ns":
+                prefix, uri = elem  # type: ignore[misc]
+                if not root_started:
+                    attr_name = "xmlns" if not prefix else f"xmlns:{prefix}"
+                    if attr_name not in seen_root_attrs:
+                        seen_root_attrs.add(attr_name)
+                        root_ns.append((prefix, uri))
+                    # Root declarations win when a URI appears multiple times.
+                    uri_to_prefix.setdefault(uri, prefix)
+                else:
+                    uri_to_prefix.setdefault(uri, prefix)
+            elif event == "start":
+                root_started = True
+    except ET.ParseError as exc:
+        raise InvalidFileError(
+            f"Could not read DOCX: malformed XML in '{part_name}'."
+        ) from exc
+
+    return root_ns, uri_to_prefix
+
+
+def _find_root_open_tag_span(xml_text: str) -> Optional[tuple[int, int, bool]]:
+    """Locate (start, end_exclusive, is_self_closing) of the root element opening tag."""
+    n = len(xml_text)
+    i = 0
+    while i < n:
+        lt = xml_text.find("<", i)
+        if lt == -1:
+            return None
+        if xml_text.startswith("<?", lt):
+            end_pi = xml_text.find("?>", lt + 2)
+            if end_pi == -1:
+                return None
+            i = end_pi + 2
+            continue
+        if xml_text.startswith("<!--", lt):
+            end_c = xml_text.find("-->", lt + 4)
+            if end_c == -1:
+                return None
+            i = end_c + 3
+            continue
+        # Found root element opening tag; scan to matching '>' respecting quotes.
+        quote: Optional[str] = None
+        j = lt + 1
+        while j < n:
+            ch = xml_text[j]
+            if quote is not None:
+                if ch == quote:
+                    quote = None
+            elif ch in ('"', "'"):
+                quote = ch
+            elif ch == ">":
+                is_self_closing = j > lt + 1 and xml_text[j - 1] == "/"
+                return (lt, j + 1, is_self_closing)
+            j += 1
+        return None
+    return None
+
+
+def _serialize_xml_preserving_namespaces(
+    root: ET.Element,
+    original_raw: bytes,
+    part_name: str,
+) -> bytes:
+    """Serialize an ElementTree preserving every original namespace prefix and root xmlns declaration."""
+    root_ns, uri_to_prefix = _extract_xml_namespaces(original_raw, part_name)
+
+    with _ET_NS_LOCK:
+        saved_map = dict(ET._namespace_map)
+        try:
+            for uri, prefix in uri_to_prefix.items():
+                ET._namespace_map[uri] = prefix
+            serialized_bytes = ET.tostring(
+                root,
+                encoding="utf-8",
+                xml_declaration=True,
+            )
+        finally:
+            ET._namespace_map.clear()
+            ET._namespace_map.update(saved_map)
+
+    if not root_ns:
+        return serialized_bytes
+
+    xml_text = serialized_bytes.decode("utf-8")
+    span = _find_root_open_tag_span(xml_text)
+    if span is None:
+        return serialized_bytes
+
+    tag_start, tag_end, is_self_closing = span
+    open_tag = xml_text[tag_start:tag_end]
+    existing_decls = set(_XMLNS_DECL_RE.findall(open_tag))
+
+    extra_decls: list[str] = []
+    for prefix, uri in root_ns:
+        attr_name = "xmlns" if not prefix else f"xmlns:{prefix}"
+        if attr_name not in existing_decls:
+            existing_decls.add(attr_name)
+            extra_decls.append(f" {attr_name}={quoteattr(uri)}")
+
+    if not extra_decls:
+        return serialized_bytes
+
+    insert_at = tag_end - 2 if is_self_closing else tag_end - 1
+    patched = xml_text[:insert_at] + "".join(extra_decls) + xml_text[insert_at:]
+    return patched.encode("utf-8")
+
+
 def _rels_path_for_part(part_name: str) -> str:
     if part_name == "":
         return "_rels/.rels"
@@ -736,6 +867,16 @@ def _rels_path_for_part(part_name: str) -> str:
     if parent:
         return f"{parent}/_rels/{fname}.rels"
     return f"_rels/{fname}.rels"
+
+
+def _rels_owner_part(rels_path: str) -> str:
+    """Map a .rels archive path back to its owning part path (or '' for package root _rels/.rels)."""
+    if rels_path == "_rels/.rels":
+        return ""
+    rels_dir = posixpath.dirname(rels_path)
+    owner_dir = posixpath.dirname(rels_dir)
+    owner_file = posixpath.basename(rels_path)[: -len(".rels")]
+    return posixpath.join(owner_dir, owner_file) if owner_dir else owner_file
 
 
 def _resolve_rel_target(rels_path: str, target: str) -> str:
@@ -1880,7 +2021,9 @@ def _strip_invisible_from_text_nodes(el: ET.Element) -> None:
 
 
 def _clean_story_xml(
+    original_raw: bytes,
     root: ET.Element,
+    part_name: str,
     ts: _DocxThemeAndStyles,
     ext_rel_ids: set[str],
     dropped_embed_rel_ids: set[str],
@@ -2181,7 +2324,7 @@ def _clean_story_xml(
             idx += 1
 
     clean_children(root, _StyleProps(), None, None, None, False)
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True), removed_count
+    return _serialize_xml_preserving_namespaces(root, original_raw, part_name), removed_count
 
 
 def _clean_settings_xml(raw: bytes) -> bytes:
@@ -2189,7 +2332,7 @@ def _clean_settings_xml(raw: bytes) -> bytes:
     for child in list(root):
         if _local(child.tag) in ("attachedTemplate", "trackRevisions"):
             root.remove(child)
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return _serialize_xml_preserving_namespaces(root, raw, "word/settings.xml")
 
 
 def _clean_media_image(name: str, raw: bytes) -> bytes:
@@ -2282,7 +2425,7 @@ def _clean_rels_xml(name: str, raw: bytes, dropped_parts_lower: set[str]) -> tup
                 removed_embed_ids.add(rel_id)
             root.remove(rel_el)
 
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True), removed_embed_ids
+    return _serialize_xml_preserving_namespaces(root, raw, name), removed_embed_ids
 
 
 def _clean_content_types_xml(raw: bytes, dropped_parts_lower: set[str]) -> bytes:
@@ -2304,7 +2447,7 @@ def _clean_content_types_xml(raw: bytes, dropped_parts_lower: set[str]) -> bytes
             ext = (el.get("Extension") or "").lower()
             if ext == "bin" and any(p.startswith("word/embeddings/") or p.endswith("vbaproject.bin") for p in dropped_parts_lower):
                 root.remove(el)
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return _serialize_xml_preserving_namespaces(root, raw, "[Content_Types].xml")
 
 
 def _build_summary(findings: list[Finding]) -> str:
@@ -2366,21 +2509,26 @@ class DocxHandler(BaseFileHandler):
             doc_bg_unclear=doc_bg_unclear,
         )
 
-        # Clean .rels first so we know all dropped embedding relationship IDs per story part.
-        cleaned_rels: dict[str, bytes] = {}
-        embed_ids_by_part: dict[str, set[str]] = {}
+        # Identify and drop orphaned .rels files whose owning part is removed or missing.
+        all_entries_lower = {p.lower() for p in entry_order}
         for name in entry_order:
             if not name.lower().endswith(".rels"):
                 continue
+            owner = _rels_owner_part(name)
+            if owner != "":
+                owner_low = owner.lower()
+                if owner_low in dropped_lower or _is_dropped_part(owner_low) or owner_low not in all_entries_lower:
+                    dropped_lower.add(name.lower())
+
+        # Clean remaining .rels first so we know all dropped embedding relationship IDs per story part.
+        cleaned_rels: dict[str, bytes] = {}
+        embed_ids_by_part: dict[str, set[str]] = {}
+        for name in entry_order:
+            if not name.lower().endswith(".rels") or name.lower() in dropped_lower:
+                continue
             cleaned_bytes, removed_embed_ids = _clean_rels_xml(name, entries[name], dropped_lower)
             cleaned_rels[name] = cleaned_bytes
-            if name == "_rels/.rels":
-                owner = ""
-            else:
-                rels_dir = posixpath.dirname(name)
-                owner_dir = posixpath.dirname(rels_dir)
-                owner_file = posixpath.basename(name)[: -len(".rels")]
-                owner = posixpath.join(owner_dir, owner_file) if owner_dir else owner_file
+            owner = _rels_owner_part(name)
             embed_ids_by_part[owner] = removed_embed_ids
 
         story_set = set(_story_parts(entry_order))
@@ -2420,7 +2568,9 @@ class DocxHandler(BaseFileHandler):
             if name in story_set:
                 part_root = doc_root if name == "word/document.xml" else _safe_parse_xml(entries[name], name)
                 cleaned_xml, removed = _clean_story_xml(
+                    entries[name],
                     part_root,
+                    name,
                     ts,
                     analysis.external_rels_by_part.get(name, set()),
                     embed_ids_by_part.get(name, set()),
