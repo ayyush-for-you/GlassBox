@@ -2,9 +2,10 @@ import poisonedInvoiceUrl from "../assets/samples/poisoned_invoice.pdf?url";
 import redirectInvoiceUrl from "../assets/samples/redirect_invoice.pdf?url";
 import cleanInvoiceUrl from "../assets/samples/clean_invoice.pdf?url";
 import upiDemoUrl from "../assets/samples/upi_demo_screenshot.png?url";
+import poisonedDocxUrl from "../assets/samples/poisoned_document.docx?url";
 
 export interface RealSampleFile {
-  id: "poisoned-invoice" | "redirect-invoice" | "clean-invoice" | "upi-demo";
+  id: "poisoned-invoice" | "redirect-invoice" | "clean-invoice" | "upi-demo" | "poisoned-docx";
   label: string;
   filename: string;
   mimeType: string;
@@ -36,6 +37,14 @@ export const REAL_SAMPLES: RealSampleFile[] = [
     mimeType: "image/png",
     tag: "PNG",
     url: upiDemoUrl,
+  },
+  {
+    id: "poisoned-docx",
+    label: "Poisoned DOCX",
+    filename: "poisoned_document.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    tag: "DOCX",
+    url: poisonedDocxUrl,
   },
 ];
 

@@ -201,9 +201,9 @@ export async function cleanPdf(
   }
 
   const blob = await resp.blob();
-  const extMatch = file.name.match(/\.(pdf|png|jpe?g)$/i);
+  const extMatch = file.name.match(/\.(pdf|png|jpe?g|docx)$/i);
   const fallbackExt = extMatch ? extMatch[0].toLowerCase() : ".pdf";
-  const baseStem = file.name.replace(/\.(pdf|png|jpe?g)$/i, "") || "document";
+  const baseStem = file.name.replace(/\.(pdf|png|jpe?g|docx)$/i, "") || "document";
   const fallbackName = `cleaned_${baseStem}${fallbackExt}`;
   const filename = parseContentDispositionFilename(
     resp.headers.get("Content-Disposition"),

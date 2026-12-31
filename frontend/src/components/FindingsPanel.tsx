@@ -9,6 +9,7 @@ import { IconCheck, IconChevron } from "./Icons";
 
 interface FindingsPanelProps {
   isImage: boolean;
+  isDocx?: boolean;
   currentPage: number;
   machineView: boolean;
   summary: string;
@@ -61,6 +62,20 @@ function categoryLabel(category: IndexedFinding["category"]): string {
       return "GPS location";
     case "editor_metadata":
       return "Editor metadata";
+    case "tracked_change":
+      return "Tracked change";
+    case "comment":
+      return "Comment";
+    case "macro":
+      return "Macro";
+    case "external_link":
+      return "External link";
+    case "embedded_file":
+      return "Embedded file";
+    case "field_code":
+      return "Risky field code";
+    case "needs_review":
+      return "Needs review";
     case "metadata":
       return "Metadata";
   }
@@ -68,6 +83,7 @@ function categoryLabel(category: IndexedFinding["category"]): string {
 
 export function FindingsPanel({
   isImage,
+  isDocx = false,
   currentPage,
   machineView,
   summary,
@@ -173,11 +189,14 @@ export function FindingsPanel({
     }
   }, [selectedFindingId, findings, metadataOpen]);
 
+  const hasVisibleStatus = Boolean(
+    statusKey && statusKey.replace(/\|0\|/g, "").replace(/\|/g, "").trim().length > 0,
+  );
   useEffect(() => {
-    if (statusKey && statusRef.current) {
+    if (hasVisibleStatus && statusRef.current) {
       statusRef.current.scrollIntoView({ block: "end" });
     }
-  }, [statusKey]);
+  }, [statusKey, hasVisibleStatus]);
 
   const contentFindings = findings.filter((f) => f.category !== "metadata");
   const metadataFindings = findings.filter((f) => f.category === "metadata");
@@ -380,6 +399,25 @@ export function FindingsPanel({
           </div>
         )}
 
+        {isDocx && (
+          <div
+            role="note"
+            className="border rounded-[12px] px-3 py-2 space-y-1 text-[11px]"
+            style={{
+              borderColor: "var(--risk-medium)",
+              backgroundColor: "var(--risk-medium-soft)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <div className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--risk-medium)]">
+              DOCX scan scope (not checked)
+            </div>
+            <p className="leading-snug">
+              Not checked: text or AI commands inside embedded image pixels (no OCR), vector/metafile graphics (EMF, WMF, SVG), chart data and SmartArt internals, visual layout or overlapping shapes (no page preview), and password-protected files. Light text on unclear backgrounds is marked Needs review and kept in the Safe Copy.
+            </p>
+          </div>
+        )}
+
         {findings.length === 0 && (
           <div
             className="border rounded-[12px] p-3.5 space-y-2"
@@ -408,7 +446,7 @@ export function FindingsPanel({
               backgroundColor: "var(--bg-elevated)",
             }}
           >
-            No {isImage ? "GPS or editor metadata" : "hidden, tiny, off-page, blackout, or hijack text"} clues found. Expand Metadata below to inspect {isImage ? "image" : "document"} fields.
+            No {isImage ? "GPS or editor metadata" : isDocx ? "hidden text, tracked changes, comments, macros, links, fields, or hijack clues" : "hidden, tiny, off-page, blackout, or hijack text"} clues found. Expand Metadata below to inspect {isImage ? "image" : "document"} fields.
           </div>
         )}
 

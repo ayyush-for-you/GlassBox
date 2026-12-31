@@ -22,6 +22,13 @@ FindingCategory = Literal[
     "text_under_black_box",
     "gps_location",
     "editor_metadata",
+    "tracked_change",
+    "comment",
+    "macro",
+    "external_link",
+    "embedded_file",
+    "field_code",
+    "needs_review",
     "metadata",
 ]
 

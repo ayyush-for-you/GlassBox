@@ -7,6 +7,7 @@ from typing import Optional
 
 from backend.errors import UnsupportedFileTypeError
 from backend.handlers.base import BaseFileHandler
+from backend.handlers.docx import DocxHandler
 from backend.handlers.jpg import JpgHandler
 from backend.handlers.pdf import PdfHandler
 from backend.handlers.png import PngHandler
@@ -15,6 +16,7 @@ HANDLERS: tuple[BaseFileHandler, ...] = (
     PdfHandler(),
     PngHandler(),
     JpgHandler(),
+    DocxHandler(),
 )
 
 _BY_EXTENSION: dict[str, BaseFileHandler] = {
@@ -63,6 +65,8 @@ def get_handler(
         return _BY_EXTENSION[".png"]
     if data.startswith(b"\xff\xd8\xff"):
         return _BY_EXTENSION[".jpg"]
+    if data.startswith(b"PK\x03\x04") and b"word/document.xml" in data:
+        return _BY_EXTENSION[".docx"]
 
     supported = ", ".join(sorted(_BY_EXTENSION.keys()))
     raise UnsupportedFileTypeError(

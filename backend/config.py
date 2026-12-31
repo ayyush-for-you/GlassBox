@@ -3,6 +3,8 @@
 from pathlib import Path
 
 MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB (Tab 1 scan/clean)
+MAX_DOCX_UNZIPPED_BYTES: int = 30 * 1024 * 1024  # 30 MB max decompressed DOCX content
+MAX_DOCX_ENTRIES: int = 500
 MAX_IMAGE_DIMENSION: int = 8000  # max width or height in pixels
 MAX_IMAGE_PIXELS: int = 25_000_000  # 25 MP max
 MAX_SEAL_FILE_SIZE_BYTES: int = 50 * 1024 * 1024  # 50 MB (Tab 2 Seal & Verify)

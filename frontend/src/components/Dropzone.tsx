@@ -124,7 +124,7 @@ export function Dropzone({
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="hidden"
             onChange={(e) => handleFiles(e.target.files)}
           />
@@ -164,7 +164,7 @@ export function Dropzone({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
@@ -180,10 +180,10 @@ export function Dropzone({
       </div>
       <div className="space-y-1">
         <p className="text-sm font-medium text-[var(--text-primary)]">
-          Drop a PDF, PNG, or JPG file here, or click to select one
+          Drop a PDF, PNG, JPG, or DOCX file here, or click to select one
         </p>
         <p className="font-mono-tech text-xs text-[var(--text-secondary)]">
-          Limits: 10 MB max. PDFs: 20 pages. Images: 8000 px per side, 25 MP.
+          Limits: 10 MB max. PDFs: 20 pages. DOCX: 30 MB unzipped. Images: 8000 px per side, 25 MP.
         </p>
       </div>
     </div>

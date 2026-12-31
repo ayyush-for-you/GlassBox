@@ -149,6 +149,20 @@ function formatCategoryShort(category: IndexedFinding["category"]): string {
       return "GPS";
     case "editor_metadata":
       return "EDITOR";
+    case "tracked_change":
+      return "TRACKED";
+    case "comment":
+      return "COMMENT";
+    case "macro":
+      return "MACRO";
+    case "external_link":
+      return "EXT LINK";
+    case "embedded_file":
+      return "EMBED";
+    case "field_code":
+      return "FIELD";
+    case "needs_review":
+      return "REVIEW";
     case "metadata":
       return "ANNOT";
   }
@@ -320,7 +334,7 @@ export function PageViewer({
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="hidden"
             onChange={(e) => handleFiles(e.target.files)}
           />

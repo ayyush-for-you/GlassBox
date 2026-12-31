@@ -195,6 +195,7 @@ export function CleanStatusMessages({
 
 interface CleanActionFooterProps {
   isImage: boolean;
+  isDocx?: boolean;
   cleaning: boolean;
   disabled: boolean;
   canSealSafeCopy: boolean;
@@ -205,6 +206,7 @@ interface CleanActionFooterProps {
 
 export function CleanActionFooter({
   isImage,
+  isDocx = false,
   cleaning,
   disabled,
   canSealSafeCopy,
@@ -223,7 +225,9 @@ export function CleanActionFooter({
       <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
         {isImage
           ? "Applies rotation, converts to sRGB, zeroes transparent RGB, and strips metadata."
-          : "Removes flagged hidden, tiny, and off-page spans, flattens pages, and drops metadata."}
+          : isDocx
+            ? "Removes hidden/tiny text, accepts insertions, drops deletions, strips comments, macros, external links, embedded files, risky fields, image EXIF/GPS, and metadata."
+            : "Removes flagged hidden, tiny, and off-page spans, flattens pages, and drops metadata."}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

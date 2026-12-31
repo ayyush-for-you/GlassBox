@@ -17,7 +17,7 @@ interface StartScreenProps {
 }
 
 const FACTS: Array<{ value: string; label: string }> = [
-  { value: "3 file types", label: "PDF, PNG, JPG" },
+  { value: "4 file types", label: "PDF, PNG, JPG, DOCX" },
   { value: "SHA-256", label: "file fingerprint" },
   { value: "10 MB", label: "scan limit" },
 ];
@@ -41,7 +41,10 @@ export function StartScreen({
 
   const poisonedSample = REAL_SAMPLES.find((s) => s.id === "poisoned-invoice");
   const secondarySamples = REAL_SAMPLES.filter(
-    (s) => s.id === "clean-invoice" || s.id === "upi-demo",
+    (s) =>
+      s.id === "clean-invoice" ||
+      s.id === "upi-demo" ||
+      s.id === "poisoned-docx",
   );
 
   function handleFiles(fileList: FileList | null) {
@@ -106,7 +109,7 @@ export function StartScreen({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
@@ -124,7 +127,7 @@ export function StartScreen({
         >
           <IconUpload className="w-8 h-8 text-[var(--teal)]" />
           <span className="font-display text-base font-semibold tracking-tight">
-            Drop a PDF, PNG, or JPG file anywhere to scan
+            Drop a PDF, PNG, JPG, or DOCX file anywhere to scan
           </span>
         </div>
       )}
@@ -171,7 +174,7 @@ export function StartScreen({
           </h1>
 
           <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)] mt-4 max-w-[460px] gb-enter gb-d3">
-            Find hidden text in PDFs, location data in photos, and remove metadata with a Safe Copy.
+            Find hidden text in PDFs and DOCX, location data in photos, and remove metadata with a Safe Copy.
           </p>
 
           {/* Primary violet gradient pill + glass outline pill action row */}
@@ -252,7 +255,7 @@ export function StartScreen({
       {/* Centred bottom text */}
       <footer className="shrink-0 pt-1 pb-1 text-center gb-enter gb-d6">
         <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[var(--text-muted)]">
-          PDF, PNG, JPG, SHA-256
+          PDF, PNG, JPG, DOCX, SHA-256
         </span>
       </footer>
     </div>

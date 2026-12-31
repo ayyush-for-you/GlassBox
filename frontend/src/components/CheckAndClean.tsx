@@ -200,7 +200,13 @@ export function CheckAndClean({
     const scanController = new AbortController();
     scanAbortRef.current = scanController;
 
-    const renderPromise = fetchAndCachePage(file, 1, reqId);
+    const isDocxUpload =
+      file.name.toLowerCase().endsWith(".docx") ||
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const renderPromise = isDocxUpload
+      ? Promise.resolve()
+      : fetchAndCachePage(file, 1, reqId);
 
     try {
       const result = await scanPdf(file, scanController.signal);
@@ -334,10 +340,13 @@ export function CheckAndClean({
       setCleanWarnings(cleaned.warnings);
       const isImgClean =
         scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
+      const isDocxClean = scanResult?.file_type === "docx";
       setCleanSummary(
         isImgClean
           ? `Downloaded ${cleaned.filename}. ${cleaned.note}`
-          : `Downloaded ${cleaned.filename}. Removed ${cleaned.removedSpans} flagged span${cleaned.removedSpans === 1 ? "" : "s"}. ${cleaned.note}`,
+          : isDocxClean
+            ? `Downloaded ${cleaned.filename}. Cleaned ${cleaned.removedSpans} flagged item${cleaned.removedSpans === 1 ? "" : "s"}. ${cleaned.note}`
+            : `Downloaded ${cleaned.filename}. Removed ${cleaned.removedSpans} flagged span${cleaned.removedSpans === 1 ? "" : "s"}. ${cleaned.note}`,
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -488,6 +497,7 @@ export function CheckAndClean({
   }
 
   const isImage = scanResult?.file_type === "png" || scanResult?.file_type === "jpg";
+  const isDocx = scanResult?.file_type === "docx";
   const statusKey = `${cleanSummary ?? ""}|${cleanError ?? ""}|${cleanWarnings.length}|${safeCopyCert?.proof_id ?? ""}|${safeCopySealError ?? ""}`;
 
   const viewActive = Boolean(scanResult || scanning);
@@ -625,91 +635,162 @@ export function CheckAndClean({
 
             <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
               <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                {isImage ? "Pixel Size" : "Pages"}
+                {isImage ? "Pixel Size" : isDocx ? "Format" : "Pages"}
               </span>
               <span className="font-display text-base font-bold leading-none text-[var(--text-primary)] truncate">
                 {isImage && activePageInfo
                   ? `${activePageInfo.width} x ${activePageInfo.height}`
-                  : scanResult.page_count}
+                  : isDocx
+                    ? "DOCX"
+                    : scanResult.page_count}
               </span>
             </div>
           </div>
 
-          <div
-            className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-3 items-stretch min-w-0 ${
-              apiOnline === false
-                ? "lg:h-[calc(100vh-220px)]"
-                : "lg:h-[calc(100vh-134px)]"
-            } lg:min-h-[340px]`}
-          >
-            <PageViewer
-              file={selectedFile}
-              isImage={isImage}
-              currentPage={currentPage}
-              pageCount={scanResult.page_count}
-              pageInfo={activePageInfo}
-              renderedPage={pageImages[currentPage] ?? null}
-              rendering={renderingPage}
-              renderError={renderError}
-              findingsOnPage={findingsOnCurrentPage}
-              selectedFindingId={selectedFindingId}
-              showHighlights={showHighlights}
-              machineView={machineView}
-              contrastMode={contrastMode}
-              imageViewMode={imageViewMode}
-              contrastUrl={contrastUrl}
-              loadingContrast={loadingContrast}
-              contrastError={contrastError}
-              visualAidNote={visualAidNote}
-              onSelectFile={(file) => {
-                void handleSelectFile(file);
-              }}
-              onSetShowHighlights={setShowHighlights}
-              onToggleMachineView={() => setMachineView((v) => !v)}
-              onSetImageViewMode={(mode) => {
-                void handleSetImageViewMode(mode);
-              }}
-              onPageChange={handlePageChange}
-              onSelectFinding={setSelectedFindingId}
-            />
+          {isDocx ? (
+            <div className="space-y-2.5 min-w-0">
+              <Dropzone
+                file={selectedFile}
+                fileType="docx"
+                pageCount={null}
+                activePageInfo={null}
+                disabled={false}
+                onSelectFile={(file) => {
+                  void handleSelectFile(file);
+                }}
+              />
+              <div
+                className="gb-glass rounded-[14px] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
+                role="note"
+              >
+                No page preview is available for DOCX files. All extracted findings and their text are listed below.
+              </div>
+              <div
+                className={`min-w-0 ${
+                  apiOnline === false
+                    ? "lg:h-[calc(100vh-304px)]"
+                    : "lg:h-[calc(100vh-226px)]"
+                } lg:min-h-[300px]`}
+              >
+                <FindingsPanel
+                  isImage={false}
+                  isDocx
+                  currentPage={1}
+                  machineView={false}
+                  summary={scanResult.summary}
+                  findings={indexedFindings}
+                  disclaimer={scanResult.disclaimer}
+                  selectedFindingId={selectedFindingId}
+                  onSelectFinding={handleSelectFindingFromPanel}
+                  onCloseMachineView={() => setMachineView(false)}
+                  statusKey={statusKey}
+                  statusContent={
+                    <CleanStatusMessages
+                      warnings={cleanWarnings}
+                      cleanError={cleanError}
+                      cleanSummary={cleanSummary}
+                      safeCopyCert={safeCopyCert}
+                      safeCopySealError={safeCopySealError}
+                    />
+                  }
+                  footerContent={
+                    <CleanActionFooter
+                      isImage={false}
+                      isDocx
+                      cleaning={cleaning}
+                      disabled={apiOnline === false}
+                      canSealSafeCopy={cleanedFile !== null}
+                      sealingSafeCopy={sealingSafeCopy}
+                      onDownloadClean={() => {
+                        void handleDownloadClean();
+                      }}
+                      onSealSafeCopy={() => {
+                        void handleSealSafeCopy();
+                      }}
+                    />
+                  }
+                />
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-3 items-stretch min-w-0 ${
+                apiOnline === false
+                  ? "lg:h-[calc(100vh-220px)]"
+                  : "lg:h-[calc(100vh-134px)]"
+              } lg:min-h-[340px]`}
+            >
+              <PageViewer
+                file={selectedFile}
+                isImage={isImage}
+                currentPage={currentPage}
+                pageCount={scanResult.page_count}
+                pageInfo={activePageInfo}
+                renderedPage={pageImages[currentPage] ?? null}
+                rendering={renderingPage}
+                renderError={renderError}
+                findingsOnPage={findingsOnCurrentPage}
+                selectedFindingId={selectedFindingId}
+                showHighlights={showHighlights}
+                machineView={machineView}
+                contrastMode={contrastMode}
+                imageViewMode={imageViewMode}
+                contrastUrl={contrastUrl}
+                loadingContrast={loadingContrast}
+                contrastError={contrastError}
+                visualAidNote={visualAidNote}
+                onSelectFile={(file) => {
+                  void handleSelectFile(file);
+                }}
+                onSetShowHighlights={setShowHighlights}
+                onToggleMachineView={() => setMachineView((v) => !v)}
+                onSetImageViewMode={(mode) => {
+                  void handleSetImageViewMode(mode);
+                }}
+                onPageChange={handlePageChange}
+                onSelectFinding={setSelectedFindingId}
+              />
 
-            <FindingsPanel
-              isImage={isImage}
-              currentPage={currentPage}
-              machineView={machineView}
-              summary={scanResult.summary}
-              findings={indexedFindings}
-              disclaimer={scanResult.disclaimer}
-              selectedFindingId={selectedFindingId}
-              onSelectFinding={handleSelectFindingFromPanel}
-              onCloseMachineView={() => setMachineView(false)}
-              statusKey={statusKey}
-              statusContent={
-                <CleanStatusMessages
-                  warnings={cleanWarnings}
-                  cleanError={cleanError}
-                  cleanSummary={cleanSummary}
-                  safeCopyCert={safeCopyCert}
-                  safeCopySealError={safeCopySealError}
-                />
-              }
-              footerContent={
-                <CleanActionFooter
-                  isImage={isImage}
-                  cleaning={cleaning}
-                  disabled={apiOnline === false}
-                  canSealSafeCopy={cleanedFile !== null}
-                  sealingSafeCopy={sealingSafeCopy}
-                  onDownloadClean={() => {
-                    void handleDownloadClean();
-                  }}
-                  onSealSafeCopy={() => {
-                    void handleSealSafeCopy();
-                  }}
-                />
-              }
-            />
-          </div>
+              <FindingsPanel
+                isImage={isImage}
+                isDocx={false}
+                currentPage={currentPage}
+                machineView={machineView}
+                summary={scanResult.summary}
+                findings={indexedFindings}
+                disclaimer={scanResult.disclaimer}
+                selectedFindingId={selectedFindingId}
+                onSelectFinding={handleSelectFindingFromPanel}
+                onCloseMachineView={() => setMachineView(false)}
+                statusKey={statusKey}
+                statusContent={
+                  <CleanStatusMessages
+                    warnings={cleanWarnings}
+                    cleanError={cleanError}
+                    cleanSummary={cleanSummary}
+                    safeCopyCert={safeCopyCert}
+                    safeCopySealError={safeCopySealError}
+                  />
+                }
+                footerContent={
+                  <CleanActionFooter
+                    isImage={isImage}
+                    isDocx={false}
+                    cleaning={cleaning}
+                    disabled={apiOnline === false}
+                    canSealSafeCopy={cleanedFile !== null}
+                    sealingSafeCopy={sealingSafeCopy}
+                    onDownloadClean={() => {
+                      void handleDownloadClean();
+                    }}
+                    onSealSafeCopy={() => {
+                      void handleSealSafeCopy();
+                    }}
+                  />
+                }
+              />
+            </div>
+          )}
         </>
       )}
     </div>
