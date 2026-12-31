@@ -147,6 +147,8 @@ function renderInlineRuns(runs: InlineRun[], keyPrefix: string) {
       return (
         <mark
           key={key}
+          data-reply-highlight="secret"
+          title="Matched dummy secret"
           className="px-0.5 font-mono-tech font-semibold"
           style={{
             backgroundColor: "var(--risk-high-soft)",
@@ -162,6 +164,8 @@ function renderInlineRuns(runs: InlineRun[], keyPrefix: string) {
       return (
         <mark
           key={key}
+          data-reply-highlight="account"
+          title="Matched hidden payment account"
           className="px-0.5 font-mono-tech font-semibold"
           style={{
             backgroundColor: "var(--risk-medium-soft)",

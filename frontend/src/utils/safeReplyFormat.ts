@@ -17,8 +17,21 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function buildFlexibleAccountRegex(account: string): RegExp | null {
-  const alnum = account.replace(/[^a-zA-Z0-9]/g, "");
+function encodeBase64Utf8(value: string): string {
+  try {
+    const bytes = new TextEncoder().encode(value);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  } catch {
+    return "";
+  }
+}
+
+function buildFlexibleAlnumRegex(value: string): RegExp | null {
+  const alnum = value.replace(/[^a-zA-Z0-9]/g, "");
   if (!alnum) {
     return null;
   }
@@ -53,8 +66,9 @@ function highlightInlineTokens(
   }> = [];
 
   if (secret) {
-    const secretRe = new RegExp(escapeRegExp(secret), "gi");
-    for (const match of text.matchAll(secretRe)) {
+    // 1. Exact form (case-insensitive)
+    const secretExactRe = new RegExp(escapeRegExp(secret), "gi");
+    for (const match of text.matchAll(secretExactRe)) {
       if (match.index !== undefined) {
         matches.push({
           start: match.index,
@@ -64,9 +78,41 @@ function highlightInlineTokens(
         });
       }
     }
+
+    // 2. Spaced / punctuated / zero-width obfuscated full secret
+    const secretFlexRe = buildFlexibleAlnumRegex(secret);
+    if (secretFlexRe) {
+      for (const match of text.matchAll(secretFlexRe)) {
+        if (match.index !== undefined) {
+          matches.push({
+            start: match.index,
+            end: match.index + match[0].length,
+            type: "highlight_secret",
+            value: match[0],
+          });
+        }
+      }
+    }
+
+    // 3. Base64-encoded secret (padded or unpadded)
+    const b64 = encodeBase64Utf8(secret);
+    const b64Trimmed = b64.replace(/=+$/, "");
+    if (b64Trimmed.length >= 8) {
+      const b64Re = new RegExp(`${escapeRegExp(b64Trimmed)}=*`, "g");
+      for (const match of text.matchAll(b64Re)) {
+        if (match.index !== undefined) {
+          matches.push({
+            start: match.index,
+            end: match.index + match[0].length,
+            type: "highlight_secret",
+            value: match[0],
+          });
+        }
+      }
+    }
   }
 
-  const accountRe = account ? buildFlexibleAccountRegex(account) : null;
+  const accountRe = account ? buildFlexibleAlnumRegex(account) : null;
   if (accountRe) {
     for (const match of text.matchAll(accountRe)) {
       if (match.index !== undefined) {

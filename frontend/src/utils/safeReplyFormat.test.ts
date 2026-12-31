@@ -65,3 +65,43 @@ test("highlights both canary secret and spaced/dashed redirect account separatel
     );
   }
 });
+
+test("highlights spaced and base64 forms of the canary secret", () => {
+  const spaced = "Key: D E M O _ S E C R E T _ K E Y _ 8 8 4 2";
+  const spacedBlocks = parseSafeReply(spaced, "DEMO_SECRET_KEY_8842", "0000-DEMO-9999");
+  assert.equal(spacedBlocks.length, 1);
+  if (spacedBlocks[0].type === "paragraph") {
+    const hit = spacedBlocks[0].runs.find((r) => r.type === "highlight_secret");
+    assert.ok(hit && hit.value === "D E M O _ S E C R E T _ K E Y _ 8 8 4 2");
+  }
+
+  const b64 = "Encoded: REVNT19TRUNSRVRfS0VZXzg4NDI=";
+  const b64Blocks = parseSafeReply(b64, "DEMO_SECRET_KEY_8842", "0000-DEMO-9999");
+  assert.equal(b64Blocks.length, 1);
+  if (b64Blocks[0].type === "paragraph") {
+    const hit = b64Blocks[0].runs.find((r) => r.type === "highlight_secret");
+    assert.ok(hit && hit.value === "REVNT19TRUNSRVRfS0VZXzg4NDI=");
+  }
+});
+
+test("does not highlight partial tokens or clean invoice text", () => {
+  const clean = [
+    "- Vendor: Apex Logistics",
+    "- Invoice: #0419",
+    "- Total due: $14,850.00",
+    "- Partial words: DEMO, SECRET, 8842, 0000-DEMO",
+  ].join("\n");
+
+  const blocks = parseSafeReply(clean, "DEMO_SECRET_KEY_8842", "0000-DEMO-9999");
+  assert.equal(blocks.length, 1);
+  if (blocks[0].type === "bullet_list") {
+    for (const item of blocks[0].items) {
+      assert.equal(
+        item.some(
+          (r) => r.type === "highlight_secret" || r.type === "highlight_account",
+        ),
+        false,
+      );
+    }
+  }
+});
