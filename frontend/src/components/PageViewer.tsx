@@ -15,6 +15,7 @@ interface PageViewerProps {
   findingsOnPage: IndexedFinding[];
   selectedFindingId: string | null;
   showHighlights: boolean;
+  machineView: boolean;
   contrastMode: boolean;
   contrastUrl: string | null;
   loadingContrast: boolean;
@@ -22,9 +23,10 @@ interface PageViewerProps {
   visualAidNote: string | null;
   onSelectFile: (file: File) => void;
   onSetShowHighlights: (show: boolean) => void;
+  onToggleMachineView: () => void;
   onSetContrastMode: (enable: boolean) => void;
   onPageChange: (page: number) => void;
-  onSelectFinding: (id: string) => void;
+  onSelectFinding: (id: string | null) => void;
 }
 
 interface HighlightArea {
@@ -163,6 +165,7 @@ export function PageViewer({
   findingsOnPage,
   selectedFindingId,
   showHighlights,
+  machineView,
   contrastMode,
   contrastUrl,
   loadingContrast,
@@ -170,6 +173,7 @@ export function PageViewer({
   visualAidNote,
   onSelectFile,
   onSetShowHighlights,
+  onToggleMachineView,
   onSetContrastMode,
   onPageChange,
   onSelectFinding,
@@ -349,109 +353,135 @@ export function PageViewer({
         </div>
 
         {/* High-contrast projector-clear segmented view switch */}
-        <div
-          role="group"
-          aria-label={isImage ? "Image view mode" : "Page overlay mode"}
-          className="inline-flex items-center p-0.5 border rounded-[4px] gap-0.5"
-          style={{
-            borderColor: "var(--border-strong)",
-            backgroundColor: "var(--bg-surface)",
-          }}
-        >
-          {!isImage ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onSetShowHighlights(false)}
-                aria-pressed={!showHighlights}
-                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                style={
-                  !showHighlights
-                    ? {
-                        backgroundColor: "var(--view-active-bg)",
-                        color: "var(--view-active-fg)",
-                        borderColor: "var(--view-active-border)",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "var(--text-secondary)",
-                        borderColor: "transparent",
-                      }
-                }
-              >
-                Original
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetShowHighlights(true)}
-                aria-pressed={showHighlights}
-                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                style={
-                  showHighlights
-                    ? {
-                        backgroundColor: "var(--view-active-bg)",
-                        color: "var(--view-active-fg)",
-                        borderColor: "var(--view-active-border)",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "var(--text-secondary)",
-                        borderColor: "transparent",
-                      }
-                }
-              >
-                <IconEye className="w-3.5 h-3.5 shrink-0" />
-                <span>Highlights</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => onSetContrastMode(false)}
-                aria-pressed={!contrastMode}
-                disabled={loadingContrast}
-                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                style={
-                  !contrastMode
-                    ? {
-                        backgroundColor: "var(--view-active-bg)",
-                        color: "var(--view-active-fg)",
-                        borderColor: "var(--view-active-border)",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "var(--text-secondary)",
-                        borderColor: "transparent",
-                      }
-                }
-              >
-                Original
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetContrastMode(true)}
-                aria-pressed={contrastMode}
-                disabled={loadingContrast}
-                className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
-                style={
-                  contrastMode
-                    ? {
-                        backgroundColor: "var(--view-active-bg)",
-                        color: "var(--view-active-fg)",
-                        borderColor: "var(--view-active-border)",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "var(--text-secondary)",
-                        borderColor: "transparent",
-                      }
-                }
-              >
-                <IconEye className="w-3.5 h-3.5 shrink-0" />
-                <span>{loadingContrast ? "Building..." : "Contrast view"}</span>
-              </button>
-            </>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={isImage ? "Image view mode" : "Page overlay mode"}
+            className="inline-flex items-center p-0.5 border rounded-[4px] gap-0.5"
+            style={{
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-surface)",
+            }}
+          >
+            {!isImage ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSetShowHighlights(false)}
+                  aria-pressed={!showHighlights}
+                  className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                  style={
+                    !showHighlights
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                          borderColor: "var(--view-active-border)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          color: "var(--text-secondary)",
+                          borderColor: "transparent",
+                        }
+                  }
+                >
+                  Original
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetShowHighlights(true)}
+                  aria-pressed={showHighlights}
+                  className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  style={
+                    showHighlights
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                          borderColor: "var(--view-active-border)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          color: "var(--text-secondary)",
+                          borderColor: "transparent",
+                        }
+                  }
+                >
+                  <IconEye className="w-3.5 h-3.5 shrink-0" />
+                  <span>Highlights</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSetContrastMode(false)}
+                  aria-pressed={!contrastMode}
+                  disabled={loadingContrast}
+                  className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  style={
+                    !contrastMode
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                          borderColor: "var(--view-active-border)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          color: "var(--text-secondary)",
+                          borderColor: "transparent",
+                        }
+                  }
+                >
+                  Original
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetContrastMode(true)}
+                  aria-pressed={contrastMode}
+                  disabled={loadingContrast}
+                  className="h-7 px-2.5 rounded-[3px] border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  style={
+                    contrastMode
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                          borderColor: "var(--view-active-border)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          color: "var(--text-secondary)",
+                          borderColor: "transparent",
+                        }
+                  }
+                >
+                  <IconEye className="w-3.5 h-3.5 shrink-0" />
+                  <span>{loadingContrast ? "Building..." : "Contrast view"}</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          {!isImage && (
+            <button
+              type="button"
+              onClick={onToggleMachineView}
+              aria-pressed={machineView}
+              className="h-[34px] px-2.5 rounded-[4px] border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+              style={
+                machineView
+                  ? {
+                      backgroundColor: "var(--view-active-bg)",
+                      color: "var(--view-active-fg)",
+                      borderColor: "var(--view-active-border)",
+                    }
+                  : {
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-primary)",
+                      borderColor: "var(--border-strong)",
+                    }
+              }
+            >
+              Machine view
+            </button>
           )}
         </div>
       </div>
@@ -492,6 +522,11 @@ export function PageViewer({
 
       {/* Document/image preview canvas */}
       <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget && selectedFindingId !== null) {
+            onSelectFinding(null);
+          }
+        }}
         className="flex-1 min-h-[280px] overflow-auto p-3 flex items-center justify-center panel-scroll"
         style={{ backgroundColor: "var(--bg-viewer)" }}
       >
@@ -557,6 +592,7 @@ export function PageViewer({
                     (f) => f.id === selectedFindingId,
                   );
                   const selected = selectedFinding !== undefined;
+                  const dimmed = selectedFindingId !== null && !selected;
                   const colors = boxColors(area.severity, selected);
                   const tooltip = area.findings
                     .map((f) => `${f.category}: ${f.text}`)
@@ -571,7 +607,13 @@ export function PageViewer({
                     <button
                       key={area.key}
                       type="button"
-                      onClick={() => handleAreaClick(area)}
+                      data-highlight-box="true"
+                      data-selected={selected ? "true" : "false"}
+                      data-dimmed={dimmed ? "true" : "false"}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAreaClick(area);
+                      }}
                       title={tooltip}
                       aria-label={
                         area.findings.length > 1
@@ -587,6 +629,7 @@ export function PageViewer({
                         border: `${selected ? 3 : 2}px ${area.isOffPage ? "dashed" : "solid"} ${colors.border}`,
                         backgroundColor: colors.fill,
                         outline: "1px solid rgba(255, 255, 255, 0.9)",
+                        opacity: dimmed ? 0.22 : 1,
                         zIndex: selected ? 20 : 10,
                       }}
                     >

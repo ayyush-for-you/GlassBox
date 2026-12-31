@@ -4,11 +4,14 @@ import { IconCheck, IconChevron } from "./Icons";
 
 interface FindingsPanelProps {
   isImage: boolean;
+  currentPage: number;
+  machineView: boolean;
   summary: string;
   findings: IndexedFinding[];
   disclaimer: string;
   selectedFindingId: string | null;
   onSelectFinding: (finding: IndexedFinding) => void;
+  onCloseMachineView: () => void;
   statusContent?: React.ReactNode;
   footerContent?: React.ReactNode;
   statusKey?: string;
@@ -60,11 +63,14 @@ function categoryLabel(category: IndexedFinding["category"]): string {
 
 export function FindingsPanel({
   isImage,
+  currentPage,
+  machineView,
   summary,
   findings,
   disclaimer,
   selectedFindingId,
   onSelectFinding,
+  onCloseMachineView,
   statusContent,
   footerContent,
   statusKey,
@@ -95,6 +101,8 @@ export function FindingsPanel({
 
   const contentFindings = findings.filter((f) => f.category !== "metadata");
   const metadataFindings = findings.filter((f) => f.category === "metadata");
+  const flaggedOnPage = findings.filter((f) => f.page === currentPage);
+  const showMachinePane = !isImage && machineView;
 
   const severityRank: Record<Severity, number> = { low: 0, medium: 1, high: 2 };
   const categoryStats = Array.from(
@@ -144,20 +152,131 @@ export function FindingsPanel({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono-tech text-[10px] font-semibold tracking-wider uppercase text-[var(--text-muted)]">
-            Inspection Report
+            {showMachinePane ? `Page ${currentPage} Flagged Text` : "Inspection Report"}
           </span>
-          <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-            {findings.length} {findings.length === 1 ? "finding" : "findings"}
-          </span>
+          {showMachinePane ? (
+            <button
+              type="button"
+              onClick={onCloseMachineView}
+              className="font-mono-tech text-[10px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              Back to findings
+            </button>
+          ) : (
+            <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+              {findings.length} {findings.length === 1 ? "finding" : "findings"}
+            </span>
+          )}
         </div>
 
         <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-          {findings.length === 0 ? "No known indicators found" : summary}
+          {showMachinePane
+            ? "Machine view: flagged text"
+            : findings.length === 0
+              ? "No known indicators found"
+              : summary}
         </h2>
+        {showMachinePane && (
+          <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+            Shows only extracted text flagged by the scan on page {currentPage}. Click an entry to highlight and dim other boxes.
+          </p>
+        )}
       </div>
 
       {/* Scrollable findings, metadata, category bars & clean status region */}
       <div className="p-3 space-y-3 overflow-y-auto panel-scroll min-w-0 flex-1 min-h-0">
+        {showMachinePane ? (
+          <div className="space-y-2.5" aria-label="Machine view: flagged text">
+            {flaggedOnPage.length === 0 ? (
+              <div
+                className="border rounded-[4px] p-3.5 text-xs text-[var(--text-secondary)]"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--bg-elevated)",
+                }}
+              >
+                No flagged text on page {currentPage}.
+              </div>
+            ) : (
+              flaggedOnPage.map((finding, idx) => {
+                const selected = selectedFindingId === finding.id;
+                const dimmed = selectedFindingId !== null && !selected;
+                const sevColor =
+                  finding.severity === "high"
+                    ? "var(--risk-high)"
+                    : finding.severity === "medium"
+                      ? "var(--risk-medium)"
+                      : "var(--risk-low)";
+                const sevSoft =
+                  finding.severity === "high"
+                    ? "var(--risk-high-soft)"
+                    : finding.severity === "medium"
+                      ? "var(--risk-medium-soft)"
+                      : "var(--risk-low-soft)";
+                return (
+                  <button
+                    key={finding.id}
+                    ref={(el) => {
+                      itemRefs.current[finding.id] = el;
+                    }}
+                    type="button"
+                    data-machine-item="true"
+                    data-selected={selected ? "true" : "false"}
+                    onClick={() => onSelectFinding(finding)}
+                    className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
+                    style={{
+                      borderColor: selected ? sevColor : "var(--border-subtle)",
+                      borderLeftWidth: "3px",
+                      borderLeftColor: sevColor,
+                      backgroundColor: selected ? sevSoft : "var(--bg-elevated)",
+                      opacity: dimmed ? 0.55 : 1,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono-tech text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          {categoryLabel(finding.category)}
+                        </span>
+                      </div>
+                      <span className="font-mono-tech text-[10px] uppercase shrink-0 text-[var(--text-secondary)]">
+                        {finding.severity}
+                      </span>
+                    </div>
+
+                    <div
+                      className="font-mono-tech text-[11px] leading-snug px-2 py-1.5 border rounded-[2px] break-words whitespace-pre-wrap"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--code-bg)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {finding.text}
+                    </div>
+
+                    {finding.bbox && (
+                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                        bbox [{finding.bbox.join(", ")}] pt
+                      </div>
+                    )}
+                  </button>
+                );
+              })
+            )}
+
+            {metadataFindings.some((f) => f.page === null) && (
+              <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+                Document-level metadata ({metadataFindings.filter((f) => f.page === null).length}) is available in the findings list.
+              </p>
+            )}
+
+            <div ref={statusRef}>{statusContent}</div>
+          </div>
+        ) : (
+        <>
         {isImage && (
           <div
             role="note"
@@ -426,6 +545,8 @@ export function FindingsPanel({
         )}
 
         <div ref={statusRef}>{statusContent}</div>
+        </>
+        )}
       </div>
 
       {/* Pinned footer actions: always visible at 1366x768 even with many findings */}

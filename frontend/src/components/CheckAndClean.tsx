@@ -59,6 +59,7 @@ export function CheckAndClean({
   const [renderingPage, setRenderingPage] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [showHighlights, setShowHighlights] = useState(true);
+  const [machineView, setMachineView] = useState(false);
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
 
   const [cleaning, setCleaning] = useState(false);
@@ -124,6 +125,7 @@ export function CheckAndClean({
     setRenderingPage(false);
     setCurrentPage(1);
     setSelectedFindingId(null);
+    setMachineView(false);
     setCleaning(false);
     setCleanWarnings([]);
     setCleanError(null);
@@ -260,6 +262,10 @@ export function CheckAndClean({
   }, [scanResult, currentPage]);
 
   function handleSelectFindingFromPanel(finding: IndexedFinding) {
+    if (selectedFindingId === finding.id) {
+      setSelectedFindingId(null);
+      return;
+    }
     setSelectedFindingId(finding.id);
     if (finding.page !== null && finding.page !== currentPage && selectedFile) {
       setCurrentPage(finding.page);
@@ -269,6 +275,19 @@ export function CheckAndClean({
       setShowHighlights(true);
     }
   }
+
+  useEffect(() => {
+    if (!selectedFindingId) {
+      return;
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setSelectedFindingId(null);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedFindingId]);
 
   async function handleDownloadClean() {
     if (!selectedFile) {
@@ -649,6 +668,7 @@ export function CheckAndClean({
               findingsOnPage={findingsOnCurrentPage}
               selectedFindingId={selectedFindingId}
               showHighlights={showHighlights}
+              machineView={machineView}
               contrastMode={contrastMode}
               contrastUrl={contrastUrl}
               loadingContrast={loadingContrast}
@@ -658,6 +678,7 @@ export function CheckAndClean({
                 void handleSelectFile(file);
               }}
               onSetShowHighlights={setShowHighlights}
+              onToggleMachineView={() => setMachineView((v) => !v)}
               onSetContrastMode={(enable) => {
                 void handleSetContrastMode(enable);
               }}
@@ -667,11 +688,14 @@ export function CheckAndClean({
 
             <FindingsPanel
               isImage={isImage}
+              currentPage={currentPage}
+              machineView={machineView}
               summary={scanResult.summary}
               findings={indexedFindings}
               disclaimer={scanResult.disclaimer}
               selectedFindingId={selectedFindingId}
               onSelectFinding={handleSelectFindingFromPanel}
+              onCloseMachineView={() => setMachineView(false)}
               statusKey={statusKey}
               statusContent={
                 <CleanStatusMessages
