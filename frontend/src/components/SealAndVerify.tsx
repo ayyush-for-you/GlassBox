@@ -3,6 +3,10 @@ import { createSeal, GlassboxApiError, lookupSeal } from "../api/glassbox";
 import { loadRealSampleFile, REAL_SAMPLES } from "../data/samples";
 import type { SealCertificate, VerificationResult } from "../types/scan";
 import {
+  type CopyStatus,
+  copyTextToClipboard,
+} from "../utils/clipboard";
+import {
   downloadCertificateJson,
   formatUtcTimestamp,
   hashFileSha256,
@@ -59,7 +63,8 @@ export function SealAndVerify({
   const [sealing, setSealing] = useState(false);
   const [sealError, setSealError] = useState<string | null>(null);
   const [sealCert, setSealCert] = useState<SealCertificate | null>(null);
-  const [copiedProofId, setCopiedProofId] = useState(false);
+  const [proofIdCopyStatus, setProofIdCopyStatus] = useState<CopyStatus>("idle");
+  const [hashCopyStates, setHashCopyStates] = useState<Record<string, CopyStatus>>({});
   const [runningSample, setRunningSample] = useState(false);
 
   const sealFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,7 +105,7 @@ export function SealAndVerify({
     setSealCert(null);
     setSealError(null);
     setSealing(false);
-    setCopiedProofId(false);
+    setProofIdCopyStatus("idle");
 
     const sizeErr = validateSealFileSize(file.size);
     if (sizeErr) {
@@ -142,7 +147,7 @@ export function SealAndVerify({
     setSealing(true);
     setSealError(null);
     setSealCert(null);
-    setCopiedProofId(false);
+    setProofIdCopyStatus("idle");
 
     try {
       const cert = await createSeal(
@@ -181,13 +186,76 @@ export function SealAndVerify({
   }
 
   async function handleCopyProofId(proofId: string) {
-    try {
-      await navigator.clipboard.writeText(proofId);
-      setCopiedProofId(true);
-      window.setTimeout(() => setCopiedProofId(false), 1800);
-    } catch {
-      // Clipboard may be restricted; Proof ID remains selectable on screen.
-    }
+    const ok = await copyTextToClipboard(proofId);
+    setProofIdCopyStatus(ok ? "copied" : "failed");
+    window.setTimeout(() => setProofIdCopyStatus("idle"), 2000);
+  }
+
+  async function handleCopyHash(key: string, hash: string) {
+    const ok = await copyTextToClipboard(hash);
+    setHashCopyStates((prev) => ({
+      ...prev,
+      [key]: ok ? "copied" : "failed",
+    }));
+    window.setTimeout(() => {
+      setHashCopyStates((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }, 2000);
+  }
+
+  function renderHashButton(key: string, hash: string, extraClass = "") {
+    const status = hashCopyStates[key] ?? "idle";
+    const badge =
+      status === "copied"
+        ? "COPIED"
+        : status === "failed"
+          ? "COPY FAILED"
+          : "COPY";
+    return (
+      <button
+        type="button"
+        data-copy-hash={key}
+        data-copy-status={status}
+        title="Click to copy SHA-256 hash"
+        onClick={() => {
+          void handleCopyHash(key, hash);
+        }}
+        className={`w-full text-left font-mono-tech text-[11px] break-all border rounded-[2px] px-1.5 py-1 flex items-start justify-between gap-2 cursor-pointer hover:border-[var(--accent)] ${extraClass}`}
+        style={{
+          borderColor:
+            status === "failed"
+              ? "var(--risk-high)"
+              : status === "copied"
+                ? "var(--status-ok)"
+                : "transparent",
+          backgroundColor:
+            status === "failed"
+              ? "var(--risk-high-soft)"
+              : status === "copied"
+                ? "var(--status-ok-soft)"
+                : "transparent",
+          color: "var(--text-primary)",
+        }}
+      >
+        <span className="min-w-0 break-all">{hash}</span>
+        <span
+          className="text-[9px] font-semibold shrink-0 pt-0.5"
+          style={{
+            color:
+              status === "failed"
+                ? "var(--risk-high)"
+                : status === "copied"
+                  ? "var(--status-ok)"
+                  : "var(--text-muted)",
+          }}
+        >
+          {badge}
+        </span>
+      </button>
+    );
   }
 
   async function runVerify(file: File, cert: SealCertificate) {
@@ -341,7 +409,7 @@ export function SealAndVerify({
     setSealError(null);
     setSealCert(null);
     setSealHash(null);
-    setCopiedProofId(false);
+    setProofIdCopyStatus("idle");
     setVerifyFileError(null);
     setCertError(null);
     setVerifyError(null);
@@ -579,11 +647,9 @@ export function SealAndVerify({
                   }}
                 >
                   <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                    Computed local SHA-256
+                    Computed local SHA-256 (click to copy)
                   </div>
-                  <div className="font-mono-tech text-[11px] text-[var(--text-primary)] break-all">
-                    {sealHash}
-                  </div>
+                  {renderHashButton("seal-local", sealHash)}
                 </div>
 
                 <button
@@ -630,12 +696,26 @@ export function SealAndVerify({
                       }}
                       className="h-7 px-2 border rounded-[3px] font-mono-tech text-[10px] cursor-pointer"
                       style={{
-                        borderColor: "var(--border-strong)",
+                        borderColor:
+                          proofIdCopyStatus === "failed"
+                            ? "var(--risk-high)"
+                            : proofIdCopyStatus === "copied"
+                              ? "var(--status-ok)"
+                              : "var(--border-strong)",
                         backgroundColor: "var(--bg-surface)",
-                        color: "var(--text-primary)",
+                        color:
+                          proofIdCopyStatus === "failed"
+                            ? "var(--risk-high)"
+                            : proofIdCopyStatus === "copied"
+                              ? "var(--status-ok)"
+                              : "var(--text-primary)",
                       }}
                     >
-                      {copiedProofId ? "COPIED" : "COPY ID"}
+                      {proofIdCopyStatus === "copied"
+                        ? "COPIED"
+                        : proofIdCopyStatus === "failed"
+                          ? "COPY FAILED"
+                          : "COPY ID"}
                     </button>
                     <button
                       type="button"
@@ -662,7 +742,9 @@ export function SealAndVerify({
                   <dt className="text-[var(--text-secondary)]">Size</dt>
                   <dd className="text-[var(--text-primary)]">{formatBytes(sealCert.size_bytes)}</dd>
                   <dt className="text-[var(--text-secondary)]">SHA-256</dt>
-                  <dd className="text-[var(--text-primary)] break-all">{sealCert.sha256}</dd>
+                  <dd className="min-w-0">
+                    {renderHashButton("seal-recorded", sealCert.sha256)}
+                  </dd>
                 </dl>
               </div>
             )}
@@ -988,20 +1070,20 @@ export function SealAndVerify({
                     {verifyResult.certificate.proof_id}
                   </dd>
                   <dt className="text-[var(--text-secondary)]">Local SHA-256</dt>
-                  <dd className="text-[var(--text-primary)] break-all">
-                    {verifyResult.localSha256}
+                  <dd className="min-w-0">
+                    {renderHashButton("verify-local", verifyResult.localSha256)}
                   </dd>
                   {verifyResult.serverRecord && (
                     <>
                       <dt className="text-[var(--text-secondary)]">Server SHA-256</dt>
-                      <dd className="text-[var(--text-primary)] break-all">
-                        {verifyResult.serverRecord.sha256}
+                      <dd className="min-w-0">
+                        {renderHashButton("verify-server", verifyResult.serverRecord.sha256)}
                       </dd>
                     </>
                   )}
                   <dt className="text-[var(--text-secondary)]">Cert SHA-256</dt>
-                  <dd className="text-[var(--text-primary)] break-all">
-                    {verifyResult.certificate.sha256}
+                  <dd className="min-w-0">
+                    {renderHashButton("verify-cert", verifyResult.certificate.sha256)}
                   </dd>
                   {verifyResult.serverRecord && (
                     <>

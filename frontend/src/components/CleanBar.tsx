@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { SealCertificate } from "../types/scan";
+import { type CopyStatus, copyTextToClipboard } from "../utils/clipboard";
 import { downloadCertificateJson, formatUtcTimestamp } from "../utils/hash";
 import { IconAlert, IconDownload, IconShield } from "./Icons";
 
@@ -17,6 +19,8 @@ export function CleanStatusMessages({
   safeCopyCert,
   safeCopySealError,
 }: CleanStatusProps) {
+  const [hashCopyStatus, setHashCopyStatus] = useState<CopyStatus>("idle");
+
   const hasAny =
     Boolean(cleanError) ||
     Boolean(cleanSummary) ||
@@ -26,6 +30,12 @@ export function CleanStatusMessages({
 
   if (!hasAny) {
     return null;
+  }
+
+  async function handleCopySafeHash(hash: string) {
+    const ok = await copyTextToClipboard(hash);
+    setHashCopyStatus(ok ? "copied" : "failed");
+    window.setTimeout(() => setHashCopyStatus("idle"), 2000);
   }
 
   return (
@@ -110,9 +120,52 @@ export function CleanStatusMessages({
                 {safeCopyCert.finding_counts.low}L)
               </div>
             )}
-            <div className="text-[var(--text-muted)] break-all">
-              SHA-256: {safeCopyCert.sha256}
-            </div>
+            <button
+              type="button"
+              data-copy-hash="safe-copy-sealed"
+              data-copy-status={hashCopyStatus}
+              title="Click to copy SHA-256 hash"
+              onClick={() => {
+                void handleCopySafeHash(safeCopyCert.sha256);
+              }}
+              className="w-full text-left font-mono-tech text-[10px] border rounded-[2px] px-1.5 py-1 flex items-start justify-between gap-2 cursor-pointer hover:border-[var(--accent)]"
+              style={{
+                borderColor:
+                  hashCopyStatus === "failed"
+                    ? "var(--risk-high)"
+                    : hashCopyStatus === "copied"
+                      ? "var(--status-ok)"
+                      : "transparent",
+                backgroundColor:
+                  hashCopyStatus === "failed"
+                    ? "var(--risk-high-soft)"
+                    : hashCopyStatus === "copied"
+                      ? "var(--status-ok-soft)"
+                      : "transparent",
+                color: "var(--text-muted)",
+              }}
+            >
+              <span className="min-w-0 break-all">
+                SHA-256: {safeCopyCert.sha256}
+              </span>
+              <span
+                className="text-[9px] font-semibold shrink-0"
+                style={{
+                  color:
+                    hashCopyStatus === "failed"
+                      ? "var(--risk-high)"
+                      : hashCopyStatus === "copied"
+                        ? "var(--status-ok)"
+                        : "var(--text-secondary)",
+                }}
+              >
+                {hashCopyStatus === "copied"
+                  ? "COPIED"
+                  : hashCopyStatus === "failed"
+                    ? "COPY FAILED"
+                    : "COPY"}
+              </span>
+            </button>
           </div>
         </div>
       )}

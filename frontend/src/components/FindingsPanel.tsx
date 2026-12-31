@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { IndexedFinding, Severity } from "../types/scan";
+import {
+  type CopyStatus,
+  copyTextToClipboard,
+  formatFindingEvidence,
+} from "../utils/clipboard";
 import { IconCheck, IconChevron } from "./Icons";
 
 interface FindingsPanelProps {
@@ -76,8 +81,83 @@ export function FindingsPanel({
   statusKey,
 }: FindingsPanelProps) {
   const [metadataOpen, setMetadataOpen] = useState(false);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [copyStates, setCopyStates] = useState<Record<string, CopyStatus>>({});
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const statusRef = useRef<HTMLDivElement | null>(null);
+  const copyTimersRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    const timers = copyTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((timerId) => window.clearTimeout(timerId));
+    };
+  }, []);
+
+  async function handleCopyEvidence(
+    e: React.MouseEvent<HTMLButtonElement>,
+    finding: IndexedFinding,
+  ) {
+    e.stopPropagation();
+    const ok = await copyTextToClipboard(
+      formatFindingEvidence(finding, categoryLabel(finding.category)),
+    );
+    const nextState: CopyStatus = ok ? "copied" : "failed";
+    setCopyStates((prev) => ({ ...prev, [finding.id]: nextState }));
+
+    if (copyTimersRef.current[finding.id]) {
+      window.clearTimeout(copyTimersRef.current[finding.id]);
+    }
+    copyTimersRef.current[finding.id] = window.setTimeout(() => {
+      setCopyStates((prev) => {
+        const copy = { ...prev };
+        delete copy[finding.id];
+        return copy;
+      });
+    }, 2000);
+  }
+
+  function renderCopyButton(finding: IndexedFinding) {
+    const status = copyStates[finding.id] ?? "idle";
+    const label =
+      status === "copied"
+        ? "Copied"
+        : status === "failed"
+          ? "Copy failed"
+          : "Copy evidence";
+    return (
+      <button
+        type="button"
+        data-copy-evidence="true"
+        data-copy-status={status}
+        onClick={(e) => {
+          void handleCopyEvidence(e, finding);
+        }}
+        className="px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] shrink-0 cursor-pointer"
+        style={{
+          borderColor:
+            status === "failed"
+              ? "var(--risk-high)"
+              : status === "copied"
+                ? "var(--status-ok)"
+                : "var(--border-strong)",
+          backgroundColor:
+            status === "failed"
+              ? "var(--risk-high-soft)"
+              : status === "copied"
+                ? "var(--status-ok-soft)"
+                : "var(--bg-surface)",
+          color:
+            status === "failed"
+              ? "var(--risk-high)"
+              : status === "copied"
+                ? "var(--status-ok)"
+                : "var(--text-secondary)",
+        }}
+      >
+        {label}
+      </button>
+    );
+  }
 
   useEffect(() => {
     if (!selectedFindingId) {
@@ -214,15 +294,22 @@ export function FindingsPanel({
                       ? "var(--risk-medium-soft)"
                       : "var(--risk-low-soft)";
                 return (
-                  <button
+                  <div
                     key={finding.id}
                     ref={(el) => {
                       itemRefs.current[finding.id] = el;
                     }}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     data-machine-item="true"
                     data-selected={selected ? "true" : "false"}
                     onClick={() => onSelectFinding(finding)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectFinding(finding);
+                      }
+                    }}
                     className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
                     style={{
                       borderColor: selected ? sevColor : "var(--border-subtle)",
@@ -257,12 +344,13 @@ export function FindingsPanel({
                       {finding.text}
                     </div>
 
-                    {finding.bbox && (
-                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                        bbox [{finding.bbox.join(", ")}] pt
-                      </div>
-                    )}
-                  </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">
+                        {finding.bbox ? `bbox [${finding.bbox.join(", ")}] pt` : `Page ${currentPage}`}
+                      </span>
+                      {renderCopyButton(finding)}
+                    </div>
+                  </div>
                 );
               })
             )}
@@ -355,13 +443,20 @@ export function FindingsPanel({
                 {groupItems.map((finding) => {
                   const selected = selectedFindingId === finding.id;
                   return (
-                    <button
+                    <div
                       key={finding.id}
                       ref={(el) => {
                         itemRefs.current[finding.id] = el;
                       }}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => onSelectFinding(finding)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectFinding(finding);
+                        }
+                      }}
                       className="w-full text-left border rounded-[4px] p-2.5 space-y-1.5 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
@@ -398,12 +493,13 @@ export function FindingsPanel({
                         {finding.reason}
                       </p>
 
-                      {finding.bbox && (
-                        <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                          bbox [{finding.bbox.join(", ")}] pt
-                        </div>
-                      )}
-                    </button>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">
+                          {finding.bbox ? `bbox [${finding.bbox.join(", ")}] pt` : ""}
+                        </span>
+                        {renderCopyButton(finding)}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -450,13 +546,20 @@ export function FindingsPanel({
                 {metadataFindings.map((finding) => {
                   const selected = selectedFindingId === finding.id;
                   return (
-                    <button
+                    <div
                       key={finding.id}
                       ref={(el) => {
                         itemRefs.current[finding.id] = el;
                       }}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => onSelectFinding(finding)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectFinding(finding);
+                        }
+                      }}
                       className="w-full text-left border rounded-[3px] p-2 space-y-1 cursor-pointer min-w-0"
                       style={{
                         borderColor: selected
@@ -477,10 +580,13 @@ export function FindingsPanel({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        {finding.reason}
-                      </p>
-                    </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] text-[var(--text-secondary)] min-w-0">
+                          {finding.reason}
+                        </p>
+                        {renderCopyButton(finding)}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
