@@ -28,17 +28,17 @@ export function Header({
 }: HeaderProps) {
   return (
     <header
-      className={`w-full max-w-full border-b shrink-0 relative z-20 ${
+      className={`w-full max-w-full sticky top-0 shrink-0 z-30 ${
         isStartScreen ? "gb-enter gb-d0" : ""
       }`}
       style={{
-        backgroundColor: "var(--glass-header-bg)",
-        borderColor: "var(--glass-border)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        backgroundColor: "transparent",
+        backdropFilter: "blur(6px)",
+        WebkitBackdropFilter: "blur(6px)",
       }}
     >
-      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-14 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 min-w-0">
+      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 min-w-0 py-3 md:py-0 md:h-[68px]">
+        {/* Left: minimal luminous mark + bold wordmark */}
         <button
           type="button"
           onClick={onBrandClick}
@@ -46,22 +46,28 @@ export function Header({
           aria-label="Glassbox home"
         >
           <span
-            className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 border"
+            className="w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0"
             style={{
-              backgroundImage: "var(--violet-gradient)",
-              borderColor: "rgba(189, 247, 238, 0.25)",
-              boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.26)",
+              backgroundColor:
+                theme === "dark" ? "rgba(18, 36, 54, 0.72)" : "rgba(7, 25, 41, 0.08)",
+              border:
+                theme === "dark"
+                  ? "1px solid rgba(220, 238, 255, 0.14)"
+                  : "1px solid rgba(7, 25, 41, 0.16)",
+              boxShadow: "none",
+              color: "var(--text-primary)",
             }}
           >
-            <IconCube className="w-4 h-4 text-white" />
+            <IconCube className="w-3.5 h-3.5" />
           </span>
-          <span className="font-display text-sm font-bold tracking-[0.14em] text-[var(--text-primary)]">
-            GLASSBOX
+          <span className="font-display text-[15px] font-bold tracking-[0.14em] text-[var(--text-primary)] uppercase">
+            Glassbox
           </span>
         </button>
 
+        {/* Center: floating open tab text with glowing cyan active underline */}
         <nav
-          className="gb-nav-shell order-3 md:order-2 w-full md:w-auto justify-center min-w-0 overflow-x-auto"
+          className="order-3 md:order-2 w-full md:w-auto flex flex-wrap items-center justify-start md:justify-center gap-x-7 sm:gap-x-9 gap-y-1 overflow-visible min-w-0 pt-1 md:pt-0"
           aria-label="Primary sections"
         >
           {TABS.map((tab) => {
@@ -73,7 +79,7 @@ export function Header({
                 data-active={active ? "true" : "false"}
                 aria-current={active ? "page" : undefined}
                 onClick={() => onTabChange(tab.id)}
-                className="gb-nav-tab font-display text-[11px] sm:text-xs font-medium tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
+                className="gb-nav-tab font-display text-[13px] tracking-[0.04em] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {tab.label}
               </button>
@@ -81,38 +87,36 @@ export function Header({
           })}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0 order-2 md:order-3">
+        {/* Right: glowing emerald Online dot + minimal theme toggle icon */}
+        <div className="flex items-center gap-4 shrink-0 order-2 md:order-3">
           <div
-            className="gb-glass rounded-full flex items-center gap-1.5 px-3 h-8 font-mono-tech text-[10px] sm:text-[11px]"
+            className="flex items-center gap-2 text-[12px] font-medium"
             style={{
               color:
-                apiOnline === true
-                  ? "var(--text-primary)"
-                  : apiOnline === false
-                    ? "var(--risk-high)"
-                    : "var(--text-secondary)",
+                apiOnline === false
+                  ? "var(--risk-high)"
+                  : "var(--text-secondary)",
             }}
+            aria-live="polite"
           >
             <span
-              className="inline-block w-2 h-2 rounded-full shrink-0"
+              className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
               style={{
                 backgroundColor:
                   apiOnline === true
-                    ? "var(--status-ok)"
+                    ? "var(--tone-sage)"
                     : apiOnline === false
-                      ? "var(--risk-high)"
+                      ? "var(--tone-coral)"
                       : "var(--text-muted)",
+                boxShadow: "none",
               }}
             />
-            <span className="hidden sm:inline">
+            <span>
               {apiOnline === true
-                ? "API ONLINE"
+                ? "Online"
                 : apiOnline === false
-                  ? "API OFFLINE"
-                  : "CHECKING"}
-            </span>
-            <span className="sm:hidden">
-              {apiOnline === true ? "ON" : apiOnline === false ? "OFF" : "..."}
+                  ? "Offline"
+                  : "Checking"}
             </span>
           </div>
 
@@ -122,18 +126,13 @@ export function Header({
             aria-label={
               theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
             }
-            className="gb-btn-glass h-8 px-3 flex items-center gap-1.5 text-[11px] sm:text-xs font-mono-tech shrink-0 cursor-pointer"
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            className="w-7 h-7 flex items-center justify-center shrink-0 cursor-pointer bg-transparent border-0 p-0 text-[var(--text-secondary)] hover:text-[var(--cyan)] transition-colors"
           >
             {theme === "dark" ? (
-              <>
-                <IconSun className="w-3.5 h-3.5 shrink-0" />
-                <span>LIGHT</span>
-              </>
+              <IconSun className="w-4 h-4 shrink-0" />
             ) : (
-              <>
-                <IconMoon className="w-3.5 h-3.5 shrink-0" />
-                <span>DARK</span>
-              </>
+              <IconMoon className="w-4 h-4 shrink-0" />
             )}
           </button>
         </div>

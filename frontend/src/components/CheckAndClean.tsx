@@ -588,10 +588,10 @@ export function CheckAndClean({
 
       {scanResult && selectedFile && (
         <>
-          {/* One slim row of real KPI tiles only */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+          {/* Seamless borderless smoked-glass summary strip (zero divider lines) */}
+          <div className="gb-smoked-slot rounded-[10px] grid grid-cols-2 sm:grid-cols-4 gap-2 px-4 py-2.5 shrink-0">
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-3 min-w-0">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Total Findings
               </span>
               <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)]">
@@ -599,14 +599,8 @@ export function CheckAndClean({
               </span>
             </div>
 
-            <div
-              className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0"
-              style={{
-                borderColor: highCount > 0 ? "var(--risk-high)" : "var(--glass-border)",
-                borderLeftWidth: highCount > 0 ? "3px" : "1px",
-              }}
-            >
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-3 min-w-0">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)] truncate">
                 High
               </span>
               <span
@@ -619,27 +613,27 @@ export function CheckAndClean({
               </span>
             </div>
 
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-3 min-w-0">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Low
               </span>
               <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)] flex items-baseline gap-1.5">
                 <span>{lowCount}</span>
                 {mediumCount > 0 && (
-                  <span className="font-mono-tech text-[10px] font-medium text-[var(--risk-medium)]">
+                  <span className="font-mono-tech text-[10px] font-medium" style={{ color: "var(--risk-medium)" }}>
                     +{mediumCount} med
                   </span>
                 )}
               </span>
             </div>
 
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+            <div className="flex items-baseline justify-between sm:justify-end sm:gap-3 min-w-0">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)] truncate">
                 {isImage ? "Pixel Size" : isDocx ? "Format" : "Pages"}
               </span>
               <span className="font-display text-base font-bold leading-none text-[var(--text-primary)] truncate">
                 {isImage && activePageInfo
-                  ? `${activePageInfo.width} x ${activePageInfo.height}`
+                  ? `${activePageInfo.width} × ${activePageInfo.height}`
                   : isDocx
                     ? "DOCX"
                     : scanResult.page_count}

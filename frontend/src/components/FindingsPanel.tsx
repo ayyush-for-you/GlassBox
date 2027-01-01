@@ -235,7 +235,7 @@ export function FindingsPanel({
   return (
     <aside
       aria-label="Inspection report"
-      className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 lg:h-full max-h-[680px] lg:max-h-none overflow-hidden"
+      className="gb-glass-flat rounded-[8px] flex flex-col min-w-0 lg:h-full max-h-[680px] lg:max-h-none overflow-hidden"
     >
       {/* Fixed report header: real counts and summary only */}
       <div

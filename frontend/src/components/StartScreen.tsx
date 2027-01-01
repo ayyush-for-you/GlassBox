@@ -30,7 +30,6 @@ export function StartScreen({
   onRetryHealth,
   onSelectFile,
   onLoadSample,
-  onNavigateTab,
 }: StartScreenProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
@@ -102,8 +101,8 @@ export function StartScreen({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative flex flex-col justify-between min-w-0 ${
-        hasBanner ? "gap-3" : "lg:h-[calc(100vh-78px)] lg:min-h-[530px]"
+      className={`relative flex-1 flex flex-col justify-between min-w-0 ${
+        hasBanner ? "gap-4" : "lg:min-h-[calc(100vh-110px)]"
       }`}
     >
       <input
@@ -114,19 +113,19 @@ export function StartScreen({
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      {/* Full-screen drag-and-drop overlay */}
       {dragging && (
         <div
           aria-hidden="true"
-          className="fixed inset-4 z-50 border-2 border-dashed rounded-[18px] flex flex-col items-center justify-center gap-2 pointer-events-none"
+          className="fixed inset-6 z-50 rounded-[14px] flex flex-col items-center justify-center gap-2 pointer-events-none"
           style={{
-            borderColor: "var(--teal)",
-            backgroundColor: "rgba(111, 90, 220, 0.14)",
+            backgroundColor: "rgba(3, 14, 26, 0.78)",
+            backdropFilter: "blur(10px)",
+            boxShadow: "inset 0 0 80px rgba(34, 211, 238, 0.18)",
             color: "var(--text-primary)",
           }}
         >
-          <IconUpload className="w-8 h-8 text-[var(--teal)]" />
-          <span className="font-display text-base font-semibold tracking-tight">
+          <IconUpload className="w-7 h-7" style={{ color: "var(--cyan)" }} />
+          <span className="font-display text-sm font-semibold tracking-wider uppercase">
             Drop a PDF, PNG, JPG, or DOCX file anywhere to scan
           </span>
         </div>
@@ -140,9 +139,8 @@ export function StartScreen({
           {scanError && (
             <div
               role="alert"
-              className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-xs"
+              className="rounded-[8px] px-3.5 py-2.5 flex items-start gap-2 text-xs"
               style={{
-                borderColor: "var(--risk-high)",
                 backgroundColor: "var(--risk-high-soft)",
                 color: "var(--text-primary)",
               }}
@@ -154,36 +152,30 @@ export function StartScreen({
         </div>
       )}
 
-      {/* Main two-column hero on desktop, one centred column on small screens */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,48%)_minmax(0,52%)] gap-8 lg:gap-4 items-center min-w-0 py-4 lg:py-0">
+      {/* Open split layout — zero divider lines */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,44%)_minmax(0,56%)] gap-8 lg:gap-4 items-center min-w-0 py-6 lg:py-0">
         {/* LEFT COLUMN */}
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left justify-center min-w-0 max-w-[560px] mx-auto lg:mx-0">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left justify-center min-w-0 max-w-[540px] mx-auto lg:mx-0">
           <h1
             data-hero-headline="true"
-            className="font-display font-bold tracking-[-0.03em] leading-[1.02] text-[clamp(2.65rem,5.2vw,4.35rem)]"
+            className="font-display font-bold tracking-[-0.02em] leading-[1.01] text-[clamp(2.65rem,5.2vw,4.45rem)] text-[var(--text-primary)]"
           >
-            <span className="block gb-headline-fade gb-enter gb-d1">
-              Find what
-            </span>
-            <span className="block gb-headline-fade gb-enter gb-d2">
-              your files
-            </span>
-            <span className="block gb-headline-fade gb-enter gb-d3">
-              are hiding.
-            </span>
+            <span className="block gb-enter gb-d1">Find what</span>
+            <span className="block gb-enter gb-d2">your files</span>
+            <span className="block gb-enter gb-d3">are hiding.</span>
           </h1>
 
-          <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)] mt-4 max-w-[460px] gb-enter gb-d3">
+          <p className="text-[14.5px] sm:text-[15.5px] leading-[1.65] text-[var(--text-secondary)] mt-5 max-w-[440px] gb-enter gb-d3">
             Find hidden text in PDFs and DOCX, location data in photos, and remove metadata with a Safe Copy.
           </p>
 
-          {/* Primary violet gradient pill + glass outline pill action row */}
-          <div className="mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-3 gb-enter gb-d4">
+          {/* Forge-inspired luminous cyber-teal/emerald primary CTA + borderless smoked-glass secondary */}
+          <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-3.5 gb-enter gb-d4">
             <button
               type="button"
               disabled={isBusy}
               onClick={openPicker}
-              className="gb-btn-primary h-10 px-5 font-display text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="gb-btn-primary h-10 px-6 text-[13.5px] flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <IconUpload className="w-4 h-4 shrink-0" />
               <span>Select a file</span>
@@ -194,7 +186,7 @@ export function StartScreen({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onLoadSample(poisonedSample)}
-                className="gb-btn-glass h-10 px-5 font-display text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="gb-btn-ghost h-10 px-5 text-[13.5px] font-medium cursor-pointer disabled:opacity-50"
               >
                 {loadingSampleId === poisonedSample.id
                   ? "Loading..."
@@ -203,8 +195,7 @@ export function StartScreen({
             )}
           </div>
 
-          {/* Small links for the other two samples */}
-          <div className="mt-3 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1 text-xs gb-enter gb-d4">
+          <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 text-xs gb-enter gb-d4">
             <span className="text-[var(--text-muted)]">Other samples:</span>
             {secondarySamples.map((sample) => (
               <button
@@ -212,30 +203,24 @@ export function StartScreen({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onLoadSample(sample)}
-                className="underline underline-offset-4 text-[var(--text-secondary)] hover:text-[var(--teal)] cursor-pointer disabled:opacity-50"
+                className="text-[var(--text-secondary)] hover:text-[var(--cyan)] bg-transparent border-0 p-0 cursor-pointer transition-colors disabled:opacity-50"
               >
                 {loadingSampleId === sample.id ? "Loading..." : sample.label}
               </button>
             ))}
           </div>
 
-          {/* Three real facts split by hairlines */}
-          <div
-            className="mt-6 pt-4 border-t grid grid-cols-3 w-full max-w-[440px] gb-enter gb-d5"
-            style={{ borderColor: "var(--glass-border)" }}
-          >
-            {FACTS.map((fact, idx) => (
+          {/* Floating stats — zero divider lines */}
+          <div className="mt-9 flex flex-wrap items-start justify-center lg:justify-start gap-x-9 gap-y-4 gb-enter gb-d5">
+            {FACTS.map((fact) => (
               <div
                 key={fact.value}
-                className={`${idx > 0 ? "border-l pl-3 sm:pl-4" : ""} ${
-                  idx < 2 ? "pr-3 sm:pr-4" : ""
-                } flex flex-col items-center lg:items-start`}
-                style={{ borderColor: "var(--glass-border)" }}
+                className="flex flex-col items-center lg:items-start"
               >
-                <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight whitespace-nowrap">
+                <span className="font-display text-lg sm:text-[19px] font-bold tracking-wide text-[var(--text-primary)] leading-tight whitespace-nowrap">
                   {fact.value}
                 </span>
-                <span className="text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">
+                <span className="text-[11px] text-[var(--text-muted)] mt-1 whitespace-nowrap">
                   {fact.label}
                 </span>
               </div>
@@ -243,20 +228,19 @@ export function StartScreen({
           </div>
         </div>
 
-        {/* RIGHT HALF: larger teal-to-violet 4-slab stack + 2 overlapping edge glass cards */}
+        {/* RIGHT COLUMN: Holographic orbital 3D scanner */}
         <div className="w-full h-full min-h-0 flex items-center justify-center min-w-0">
           <HeroLayerScene
             onSelectFileClick={openPicker}
-            onNavigateTab={onNavigateTab}
+            onSelectFile={onSelectFile}
           />
         </div>
       </div>
 
-      {/* Centred bottom text */}
-      <footer className="shrink-0 pt-1 pb-1 text-center gb-enter gb-d6">
-        <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[var(--text-muted)]">
-          PDF, PNG, JPG, DOCX, SHA-256
-        </span>
+      {/* Floating bottom caption — zero divider line */}
+      <footer className="shrink-0 pt-2 pb-1 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[var(--text-muted)] gb-enter gb-d6">
+        <span className="tracking-[0.06em]">PDF &middot; PNG &middot; JPG &middot; DOCX</span>
+        <span>Local SHA-256 &middot; 10 MB limit</span>
       </footer>
     </div>
   );

@@ -1,11 +1,13 @@
 interface IconProps {
   className?: string;
+  style?: React.CSSProperties;
 }
 
-export function IconUpload({ className = "w-4 h-4" }: IconProps) {
+export function IconUpload({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -18,10 +20,11 @@ export function IconUpload({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconFile({ className = "w-4 h-4" }: IconProps) {
+export function IconFile({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -34,10 +37,11 @@ export function IconFile({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconDownload({ className = "w-4 h-4" }: IconProps) {
+export function IconDownload({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -50,10 +54,11 @@ export function IconDownload({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconAlert({ className = "w-4 h-4" }: IconProps) {
+export function IconAlert({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -66,10 +71,11 @@ export function IconAlert({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconCheck({ className = "w-4 h-4" }: IconProps) {
+export function IconCheck({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -82,10 +88,11 @@ export function IconCheck({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconChevron({ className = "w-4 h-4" }: IconProps) {
+export function IconChevron({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
@@ -208,10 +215,11 @@ export function IconTest({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function IconShield({ className = "w-4 h-4" }: IconProps) {
+export function IconShield({ className = "w-4 h-4", style }: IconProps) {
   return (
     <svg
       className={className}
+      style={style}
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"

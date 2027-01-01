@@ -9,7 +9,7 @@ import type { AppTab, ThemeMode } from "./types/scan";
 
 function getInitialTheme(): ThemeMode {
   try {
-    const saved = window.localStorage.getItem("glassbox-theme");
+    const saved = window.localStorage.getItem("glassbox-optical-theme");
     if (saved === "light" || saved === "dark") {
       return saved;
     }
@@ -30,7 +30,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     try {
-      window.localStorage.setItem("glassbox-theme", theme);
+      window.localStorage.setItem("glassbox-optical-theme", theme);
     } catch {
       // Ignore storage errors.
     }
@@ -66,34 +66,14 @@ export function App() {
 
   const isStartScreen = activeTab === "check-clean" && !checkViewActive;
 
-  // Unified header + faint square grid behind every tab and stable <main> slot
-  // so CheckAndClean is never unmounted mid-scan.
   return (
     <div
       className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip relative"
       style={{ backgroundColor: "var(--bg-canvas)" }}
     >
-      <svg
-        aria-hidden="true"
-        className="fixed inset-0 w-full h-full pointer-events-none z-0"
-      >
-        <defs>
-          <pattern
-            id="gb-app-bg-grid"
-            width="32"
-            height="32"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 32 0 L 0 0 0 32"
-              fill="none"
-              stroke="var(--grid-line)"
-              strokeWidth="1"
-            />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#gb-app-bg-grid)" />
-      </svg>
+      {/* Diffused smoked-glass darkroom atmosphere + subtle film grain */}
+      <div aria-hidden="true" className="gb-optical-atmosphere" />
+      <div aria-hidden="true" className="gb-optical-grain" />
 
       <Header
         activeTab={activeTab}
@@ -105,7 +85,7 @@ export function App() {
         isStartScreen={isStartScreen}
       />
 
-      <main className="flex-1 min-w-0 relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2.5">
+      <main className="flex-1 min-w-0 relative z-10 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 flex flex-col">
         {activeTab === "check-clean" && (
           <CheckAndClean
             apiOnline={apiOnline}

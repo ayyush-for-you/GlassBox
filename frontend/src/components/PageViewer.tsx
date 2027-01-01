@@ -285,7 +285,7 @@ export function PageViewer({
         setDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 lg:h-full overflow-hidden"
+      className="gb-glass-flat rounded-[8px] flex flex-col min-w-0 lg:h-full overflow-hidden"
       style={{
         borderColor: dragging ? "var(--teal)" : undefined,
       }}
