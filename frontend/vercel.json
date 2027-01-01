@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    { "source": "/health", "destination": "https://glassbox-75jl.onrender.com/health" },
+    { "source": "/scan", "destination": "https://glassbox-75jl.onrender.com/scan" },
+    { "source": "/render", "destination": "https://glassbox-75jl.onrender.com/render" },
+    { "source": "/contrast-view", "destination": "https://glassbox-75jl.onrender.com/contrast-view" },
+    { "source": "/clean", "destination": "https://glassbox-75jl.onrender.com/clean" },
+    { "source": "/seal", "destination": "https://glassbox-75jl.onrender.com/seal" },
+    { "source": "/seal/:proof_id", "destination": "https://glassbox-75jl.onrender.com/seal/:proof_id" },
+    { "source": "/hijack-test/status", "destination": "https://glassbox-75jl.onrender.com/hijack-test/status" },
+    { "source": "/hijack-test", "destination": "https://glassbox-75jl.onrender.com/hijack-test" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
