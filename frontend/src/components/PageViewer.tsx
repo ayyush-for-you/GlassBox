@@ -115,19 +115,19 @@ function groupIntoUniqueAreas(
 function boxColors(severity: IndexedFinding["severity"], selected: boolean) {
   if (severity === "high") {
     return {
-      border: "#dc2626",
-      fill: selected ? "rgba(220, 38, 38, 0.36)" : "rgba(220, 38, 38, 0.22)",
+      border: "#B5361F",
+      fill: selected ? "rgba(181, 54, 31, 0.30)" : "rgba(181, 54, 31, 0.16)",
     };
   }
   if (severity === "medium") {
     return {
-      border: "#d97706",
-      fill: selected ? "rgba(217, 119, 6, 0.38)" : "rgba(217, 119, 6, 0.24)",
+      border: "#854D0E",
+      fill: selected ? "rgba(133, 77, 14, 0.30)" : "rgba(133, 77, 14, 0.16)",
     };
   }
   return {
-    border: "#475569",
-    fill: selected ? "rgba(71, 85, 105, 0.34)" : "rgba(71, 85, 105, 0.20)",
+    border: "#59554C",
+    fill: selected ? "rgba(89, 85, 76, 0.28)" : "rgba(89, 85, 76, 0.14)",
   };
 }
 
@@ -285,21 +285,17 @@ export function PageViewer({
         setDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 lg:h-full overflow-hidden"
-      style={{
-        borderColor: dragging ? "var(--teal)" : undefined,
-      }}
+      className="flex flex-col min-w-0 lg:h-full overflow-hidden"
     >
       {/* Top file metadata bar */}
       <div
-        className="px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
+        className="pb-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
         style={{
-          borderColor: "var(--glass-border)",
-          backgroundColor: "var(--bg-elevated)",
+          borderColor: dragging ? "var(--accent)" : "var(--border-subtle)",
         }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <IconFile className="w-4 h-4 shrink-0 text-[var(--teal)]" />
+          <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
           <span className="font-mono-tech text-xs font-medium text-[var(--text-primary)] truncate max-w-[260px] sm:max-w-[340px]">
             {file.name}
           </span>
@@ -317,15 +313,8 @@ export function PageViewer({
             </span>
           )}
           {rotation !== 0 && (
-            <span
-              className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px] shrink-0"
-              style={{
-                borderColor: "var(--accent)",
-                color: "var(--accent-strong)",
-                backgroundColor: "var(--accent-soft)",
-              }}
-            >
-              ROTATED {rotation} deg
+            <span className="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 border border-[var(--accent)] rounded-[2px] shrink-0 text-[var(--accent)]">
+              Rotated {rotation} deg
             </span>
           )}
         </div>
@@ -341,21 +330,15 @@ export function PageViewer({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="gb-btn-glass h-7 px-3 font-mono-tech text-[11px] cursor-pointer"
+            className="cf-btn-secondary h-7 px-2.5 text-xs font-medium cursor-pointer"
           >
-            CHANGE FILE
+            Change file
           </button>
         </div>
       </div>
 
-      {/* View toolbar: page navigation + projector-clear segmented view switch */}
-      <div
-        className="px-3.5 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
-        style={{
-          borderColor: "var(--glass-border)",
-          backgroundColor: "var(--bg-surface)",
-        }}
-      >
+      {/* View toolbar: page navigation + flat 3px view switch */}
+      <div className="py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           {!isImage ? (
             <>
@@ -363,20 +346,20 @@ export function PageViewer({
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => onPageChange(currentPage - 1)}
-                className="gb-btn-glass h-7 px-2.5 font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="cf-btn-secondary h-7 px-2.5 font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                PREV
+                Prev
               </button>
               <span className="font-mono-tech text-[11px] text-[var(--text-primary)] px-0.5">
-                PAGE {currentPage} / {pageCount}
+                Page {currentPage} / {pageCount}
               </span>
               <button
                 type="button"
                 disabled={currentPage >= pageCount}
                 onClick={() => onPageChange(currentPage + 1)}
-                className="gb-btn-glass h-7 px-2.5 font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="cf-btn-secondary h-7 px-2.5 font-mono-tech text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                NEXT
+                Next
               </button>
               <span className="font-mono-tech text-[11px] text-[var(--text-secondary)] pl-1">
                 {uniqueAreas.length} box{uniqueAreas.length === 1 ? "" : "es"} on page
@@ -393,16 +376,12 @@ export function PageViewer({
           )}
         </div>
 
-        {/* High-contrast projector-clear segmented view switch */}
+        {/* High-contrast flat 3px view switch */}
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label={isImage ? "Image view mode" : "Page overlay mode"}
-            className="inline-flex items-center p-0.5 border rounded-full gap-0.5"
-            style={{
-              borderColor: "var(--glass-border)",
-              backgroundColor: "var(--bg-elevated)",
-            }}
+            className="inline-flex items-center border border-[var(--border-strong)] rounded-[3px] overflow-hidden"
           >
             {!isImage ? (
               <>
@@ -410,14 +389,15 @@ export function PageViewer({
                   type="button"
                   onClick={() => onSetShowHighlights(false)}
                   aria-pressed={!showHighlights}
-                  className={`h-7 px-3 rounded-full border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
-                    !showHighlights ? "gb-pill-active" : "border-transparent"
-                  }`}
+                  className="h-7 px-2.5 border-0 text-xs font-medium cursor-pointer whitespace-nowrap"
                   style={
                     !showHighlights
-                      ? undefined
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                        }
                       : {
-                          backgroundColor: "transparent",
+                          backgroundColor: "var(--bg-surface)",
                           color: "var(--text-secondary)",
                         }
                   }
@@ -428,14 +408,15 @@ export function PageViewer({
                   type="button"
                   onClick={() => onSetShowHighlights(true)}
                   aria-pressed={showHighlights}
-                  className={`h-7 px-3 rounded-full border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    showHighlights ? "gb-pill-active" : "border-transparent"
-                  }`}
+                  className="h-7 px-2.5 border-0 border-l border-[var(--border-strong)] text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   style={
                     showHighlights
-                      ? undefined
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                        }
                       : {
-                          backgroundColor: "transparent",
+                          backgroundColor: "var(--bg-surface)",
                           color: "var(--text-secondary)",
                         }
                   }
@@ -451,14 +432,15 @@ export function PageViewer({
                   onClick={() => onSetImageViewMode("original")}
                   aria-pressed={imageViewMode === "original"}
                   disabled={loadingContrast}
-                  className={`h-7 px-3 rounded-full border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                    imageViewMode === "original" ? "gb-pill-active" : "border-transparent"
-                  }`}
+                  className="h-7 px-2.5 border-0 text-xs font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
                   style={
                     imageViewMode === "original"
-                      ? undefined
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                        }
                       : {
-                          backgroundColor: "transparent",
+                          backgroundColor: "var(--bg-surface)",
                           color: "var(--text-secondary)",
                         }
                   }
@@ -470,14 +452,15 @@ export function PageViewer({
                   onClick={() => onSetImageViewMode("compare")}
                   aria-pressed={imageViewMode === "compare"}
                   disabled={loadingContrast}
-                  className={`h-7 px-3 rounded-full border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                    imageViewMode === "compare" ? "gb-pill-active" : "border-transparent"
-                  }`}
+                  className="h-7 px-2.5 border-0 border-l border-[var(--border-strong)] text-xs font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
                   style={
                     imageViewMode === "compare"
-                      ? undefined
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                        }
                       : {
-                          backgroundColor: "transparent",
+                          backgroundColor: "var(--bg-surface)",
                           color: "var(--text-secondary)",
                         }
                   }
@@ -489,14 +472,15 @@ export function PageViewer({
                   onClick={() => onSetImageViewMode("contrast")}
                   aria-pressed={imageViewMode === "contrast"}
                   disabled={loadingContrast}
-                  className={`h-7 px-3 rounded-full border font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                    imageViewMode === "contrast" ? "gb-pill-active" : "border-transparent"
-                  }`}
+                  className="h-7 px-2.5 border-0 border-l border-[var(--border-strong)] text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
                   style={
                     imageViewMode === "contrast"
-                      ? undefined
+                      ? {
+                          backgroundColor: "var(--view-active-bg)",
+                          color: "var(--view-active-fg)",
+                        }
                       : {
-                          backgroundColor: "transparent",
+                          backgroundColor: "var(--bg-surface)",
                           color: "var(--text-secondary)",
                         }
                   }
@@ -513,9 +497,20 @@ export function PageViewer({
               type="button"
               onClick={onToggleMachineView}
               aria-pressed={machineView}
-              className={`h-8 px-3.5 rounded-full border font-mono-tech text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
-                machineView ? "gb-pill-active" : "gb-btn-glass"
-              }`}
+              className="h-7 px-2.5 rounded-[3px] border text-xs font-medium cursor-pointer whitespace-nowrap"
+              style={
+                machineView
+                  ? {
+                      backgroundColor: "var(--view-active-bg)",
+                      color: "var(--view-active-fg)",
+                      borderColor: "var(--view-active-border)",
+                    }
+                  : {
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-primary)",
+                      borderColor: "var(--border-strong)",
+                    }
+              }
             >
               Machine view
             </button>
@@ -564,7 +559,7 @@ export function PageViewer({
             onSelectFinding(null);
           }
         }}
-        className="flex-1 min-h-[280px] overflow-auto p-3 flex items-center justify-center panel-scroll"
+        className="flex-1 min-h-[280px] overflow-auto p-3 border border-[var(--border-subtle)] rounded-[3px] flex items-center justify-center panel-scroll"
         style={{ backgroundColor: "var(--bg-viewer)" }}
       >
         {rendering && !renderedPage && (
@@ -636,7 +631,7 @@ export function PageViewer({
                   className="absolute top-2 right-2 px-1.5 py-0.5 border rounded-[2px] font-mono-tech text-[10px] font-semibold pointer-events-none"
                   style={{
                     backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--teal)",
+                    borderColor: "var(--accent)",
                     color: "var(--text-primary)",
                   }}
                 >
@@ -675,7 +670,7 @@ export function PageViewer({
                   style={{
                     left: `${splitPct}%`,
                     transform: "translateX(-50%)",
-                    backgroundColor: "var(--teal)",
+                    backgroundColor: "var(--accent)",
                   }}
                 />
 
@@ -689,12 +684,12 @@ export function PageViewer({
                   aria-valuenow={Math.round(splitPct)}
                   aria-valuetext={`${Math.round(splitPct)}% original, ${100 - Math.round(splitPct)}% contrast view`}
                   onKeyDown={handleSplitKeyDown}
-                  className="absolute top-1/2 w-8 h-8 border-2 rounded-full flex items-center justify-center cursor-ew-resize"
+                  className="absolute top-1/2 w-7 h-7 border-2 rounded-[3px] flex items-center justify-center cursor-ew-resize"
                   style={{
                     left: `${splitPct}%`,
                     transform: "translate(-50%, -50%)",
                     backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--teal)",
+                    borderColor: "var(--accent)",
                     color: "var(--text-primary)",
                     touchAction: "none",
                   }}

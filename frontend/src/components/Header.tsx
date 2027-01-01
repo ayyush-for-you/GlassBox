@@ -8,7 +8,6 @@ interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: (event: React.MouseEvent<HTMLButtonElement>) => void;
   apiOnline: boolean | null;
-  isStartScreen?: boolean;
 }
 
 const TABS: { id: AppTab; label: string }[] = [
@@ -24,44 +23,30 @@ export function Header({
   theme,
   onToggleTheme,
   apiOnline,
-  isStartScreen = false,
 }: HeaderProps) {
   return (
     <header
-      className={`w-full max-w-full border-b shrink-0 relative z-20 ${
-        isStartScreen ? "gb-enter gb-d0" : ""
-      }`}
+      className="w-full max-w-full border-b shrink-0"
       style={{
-        backgroundColor: "var(--glass-header-bg)",
-        borderColor: "var(--glass-border)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        backgroundColor: "var(--bg-canvas)",
+        borderColor: "var(--border-subtle)",
       }}
     >
-      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-14 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 min-w-0">
+      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-1 min-w-0">
         <button
           type="button"
           onClick={onBrandClick}
-          className="flex items-center gap-2.5 shrink-0 order-1 cursor-pointer bg-transparent border-0 p-0"
+          className="h-12 flex items-center gap-2 shrink-0 order-1 cursor-pointer bg-transparent border-0 p-0"
           aria-label="Glassbox home"
         >
-          <span
-            className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 border"
-            style={{
-              backgroundImage: "var(--violet-gradient)",
-              borderColor: "rgba(189, 247, 238, 0.25)",
-              boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.26)",
-            }}
-          >
-            <IconCube className="w-4 h-4 text-white" />
-          </span>
-          <span className="font-display text-sm font-bold tracking-[0.14em] text-[var(--text-primary)]">
+          <IconCube className="w-4 h-4 text-[var(--accent)] shrink-0" />
+          <span className="font-display text-base font-semibold tracking-[0.06em] text-[var(--text-primary)]">
             GLASSBOX
           </span>
         </button>
 
         <nav
-          className="gb-nav-shell order-3 md:order-2 w-full md:w-auto justify-center min-w-0 overflow-x-auto"
+          className="order-3 md:order-2 w-full md:w-auto flex items-center gap-6 min-w-0 overflow-x-auto border-t md:border-t-0 border-[var(--border-subtle)]"
           aria-label="Primary sections"
         >
           {TABS.map((tab) => {
@@ -73,7 +58,7 @@ export function Header({
                 data-active={active ? "true" : "false"}
                 aria-current={active ? "page" : undefined}
                 onClick={() => onTabChange(tab.id)}
-                className="gb-nav-tab font-display text-[11px] sm:text-xs font-medium tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
+                className="cf-nav-tab text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {tab.label}
               </button>
@@ -81,20 +66,18 @@ export function Header({
           })}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0 order-2 md:order-3">
+        <div className="flex items-center gap-4 shrink-0 order-2 md:order-3 h-12">
           <div
-            className="gb-glass rounded-full flex items-center gap-1.5 px-3 h-8 font-mono-tech text-[10px] sm:text-[11px]"
+            className="flex items-center gap-1.5 font-mono-tech text-[11px] whitespace-nowrap"
             style={{
               color:
-                apiOnline === true
-                  ? "var(--text-primary)"
-                  : apiOnline === false
-                    ? "var(--risk-high)"
-                    : "var(--text-secondary)",
+                apiOnline === false
+                  ? "var(--risk-high)"
+                  : "var(--text-secondary)",
             }}
           >
             <span
-              className="inline-block w-2 h-2 rounded-full shrink-0"
+              className="inline-block w-1.5 h-1.5 shrink-0"
               style={{
                 backgroundColor:
                   apiOnline === true
@@ -106,13 +89,13 @@ export function Header({
             />
             <span className="hidden sm:inline">
               {apiOnline === true
-                ? "API ONLINE"
+                ? "API online"
                 : apiOnline === false
-                  ? "API OFFLINE"
-                  : "CHECKING"}
+                  ? "API offline"
+                  : "Checking"}
             </span>
             <span className="sm:hidden">
-              {apiOnline === true ? "ON" : apiOnline === false ? "OFF" : "..."}
+              {apiOnline === true ? "Online" : apiOnline === false ? "Offline" : "..."}
             </span>
           </div>
 
@@ -120,19 +103,19 @@ export function Header({
             type="button"
             onClick={onToggleTheme}
             aria-label={
-              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+              theme === "light" ? "Switch to dark theme" : "Switch to light theme"
             }
-            className="gb-btn-glass h-8 px-3 flex items-center gap-1.5 text-[11px] sm:text-xs font-mono-tech shrink-0 cursor-pointer"
+            className="cf-btn-secondary h-8 px-2.5 flex items-center gap-1.5 text-xs font-medium shrink-0 cursor-pointer"
           >
-            {theme === "dark" ? (
+            {theme === "light" ? (
               <>
-                <IconSun className="w-3.5 h-3.5 shrink-0" />
-                <span>LIGHT</span>
+                <IconMoon className="w-3.5 h-3.5 shrink-0" />
+                <span>Dark</span>
               </>
             ) : (
               <>
-                <IconMoon className="w-3.5 h-3.5 shrink-0" />
-                <span>DARK</span>
+                <IconSun className="w-3.5 h-3.5 shrink-0" />
+                <span>Light</span>
               </>
             )}
           </button>
