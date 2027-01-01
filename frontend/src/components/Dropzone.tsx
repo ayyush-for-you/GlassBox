@@ -80,14 +80,14 @@ export function Dropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="gb-glass rounded-[18px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        className="border-b py-2.5 flex flex-wrap items-center justify-between gap-3"
         style={{
-          borderColor: dragging ? "var(--teal)" : "var(--glass-border)",
-          backgroundColor: dragging ? "var(--accent-soft)" : undefined,
+          borderColor: dragging ? "var(--accent)" : "var(--border-subtle)",
+          backgroundColor: dragging ? "var(--accent-soft)" : "transparent",
         }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <IconFile className="w-4 h-4 shrink-0 text-[var(--teal)]" />
+          <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
           <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <span className="font-mono-tech text-xs font-medium text-[var(--text-primary)] truncate max-w-[360px]">
               {file.name}
@@ -106,15 +106,8 @@ export function Dropzone({
               </span>
             )}
             {activePageInfo && activePageInfo.rotation !== 0 && (
-              <span
-                className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px]"
-                style={{
-                  borderColor: "var(--accent)",
-                  color: "var(--accent-strong)",
-                  backgroundColor: "var(--accent-soft)",
-                }}
-              >
-                ROT {activePageInfo.rotation} deg
+              <span className="font-mono-tech text-[10px] font-semibold text-[var(--accent)]">
+                Rotated {activePageInfo.rotation} deg
               </span>
             )}
           </div>
@@ -132,9 +125,9 @@ export function Dropzone({
             type="button"
             onClick={openPicker}
             disabled={disabled}
-            className="gb-btn-glass h-7 px-3 text-[11px] font-mono-tech cursor-pointer disabled:opacity-60"
+            className="cf-btn-secondary h-7 px-2.5 text-xs font-medium cursor-pointer disabled:opacity-60"
           >
-            CHANGE FILE
+            Change file
           </button>
         </div>
       </div>
@@ -155,10 +148,10 @@ export function Dropzone({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="gb-glass border-dashed rounded-[18px] p-12 flex flex-col items-center justify-center text-center gap-3 cursor-pointer"
+      className="border border-dashed rounded-[3px] p-10 flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer"
       style={{
-        borderColor: dragging ? "var(--teal)" : "var(--glass-border-strong)",
-        backgroundColor: dragging ? "var(--accent-soft)" : undefined,
+        borderColor: dragging ? "var(--accent)" : "var(--border-strong)",
+        backgroundColor: dragging ? "var(--accent-soft)" : "var(--bg-surface)",
       }}
     >
       <input
@@ -168,21 +161,12 @@ export function Dropzone({
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
-      <div
-        className="w-10 h-10 border rounded-[12px] flex items-center justify-center"
-        style={{
-          borderColor: "var(--glass-border)",
-          backgroundColor: "var(--bg-elevated)",
-          color: "var(--teal)",
-        }}
-      >
-        <IconUpload className="w-5 h-5" />
-      </div>
+      <IconUpload className="w-5 h-5 text-[var(--accent)]" />
       <div className="space-y-1">
-        <p className="text-sm font-medium text-[var(--text-primary)]">
+        <p className="text-sm font-medium text-[var(--text-primary)] m-0">
           Drop a PDF, PNG, JPG, or DOCX file here, or click to select one
         </p>
-        <p className="font-mono-tech text-xs text-[var(--text-secondary)]">
+        <p className="font-mono-tech text-xs text-[var(--text-secondary)] m-0">
           Limits: 10 MB max. PDFs: 20 pages. DOCX: 30 MB unzipped. Images: 8000 px per side, 25 MP.
         </p>
       </div>

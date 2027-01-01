@@ -570,7 +570,7 @@ export function CheckAndClean({
       {scanError && (
         <div
           role="alert"
-          className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-sm"
+          className="border-l-2 px-3 py-2 flex items-start gap-2.5 text-sm"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -588,61 +588,38 @@ export function CheckAndClean({
 
       {scanResult && selectedFile && (
         <>
-          {/* One slim row of real KPI tiles only */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                Total Findings
+          {/* One single line of real counts above a thin horizontal rule (no tiles) */}
+          <div className="pb-2 border-b border-[var(--border-strong)] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+              <span className="font-semibold text-[var(--text-primary)]">
+                {scanResult.findings.length === 0
+                  ? "No known indicators found"
+                  : `${scanResult.findings.length} ${scanResult.findings.length === 1 ? "finding" : "findings"}`}
               </span>
-              <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)]">
-                {scanResult.findings.length}
-              </span>
-            </div>
-
-            <div
-              className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0"
-              style={{
-                borderColor: highCount > 0 ? "var(--risk-high)" : "var(--glass-border)",
-                borderLeftWidth: highCount > 0 ? "3px" : "1px",
-              }}
-            >
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                High
-              </span>
-              <span
-                className="font-display text-lg font-bold leading-none"
-                style={{
-                  color: highCount > 0 ? "var(--risk-high)" : "var(--text-primary)",
-                }}
-              >
-                {highCount}
-              </span>
-            </div>
-
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                Low
-              </span>
-              <span className="font-display text-lg font-bold leading-none text-[var(--text-primary)] flex items-baseline gap-1.5">
-                <span>{lowCount}</span>
-                {mediumCount > 0 && (
-                  <span className="font-mono-tech text-[10px] font-medium text-[var(--risk-medium)]">
-                    +{mediumCount} med
-                  </span>
-                )}
-              </span>
-            </div>
-
-            <div className="gb-glass rounded-[18px] px-3.5 py-2 flex items-baseline justify-between gap-2 min-w-0">
-              <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                {isImage ? "Pixel Size" : isDocx ? "Format" : "Pages"}
-              </span>
-              <span className="font-display text-base font-bold leading-none text-[var(--text-primary)] truncate">
+              {scanResult.findings.length > 0 && (
+                <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                  (
+                  {[
+                    highCount > 0 ? `${highCount} high` : null,
+                    mediumCount > 0 ? `${mediumCount} medium` : null,
+                    lowCount > 0 ? `${lowCount} low` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  )
+                </span>
+              )}
+              <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+              <span className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
                 {isImage && activePageInfo
-                  ? `${activePageInfo.width} x ${activePageInfo.height}`
+                  ? `${activePageInfo.width} x ${activePageInfo.height} px`
                   : isDocx
                     ? "DOCX"
-                    : scanResult.page_count}
+                    : `${scanResult.page_count} ${scanResult.page_count === 1 ? "page" : "pages"}`}
+              </span>
+              <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+              <span className="font-mono-tech text-[11px] text-[var(--text-secondary)] truncate max-w-[320px]">
+                {selectedFile.name}
               </span>
             </div>
           </div>
@@ -659,17 +636,17 @@ export function CheckAndClean({
                   void handleSelectFile(file);
                 }}
               />
-              <div
-                className="gb-glass rounded-[14px] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
+              <p
+                className="text-xs text-[var(--text-secondary)] m-0 border-l-2 border-[var(--border-strong)] pl-2.5 py-0.5"
                 role="note"
               >
                 No page preview is available for DOCX files. All extracted findings and their text are listed below.
-              </div>
+              </p>
               <div
                 className={`min-w-0 ${
                   apiOnline === false
-                    ? "lg:h-[calc(100vh-304px)]"
-                    : "lg:h-[calc(100vh-226px)]"
+                    ? "lg:h-[calc(100vh-286px)]"
+                    : "lg:h-[calc(100vh-212px)]"
                 } lg:min-h-[300px]`}
               >
                 <FindingsPanel
@@ -714,10 +691,10 @@ export function CheckAndClean({
             </div>
           ) : (
             <div
-              className={`grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(320px,38fr)] gap-3 items-stretch min-w-0 ${
+              className={`grid grid-cols-1 lg:grid-cols-[minmax(0,60fr)_minmax(340px,40fr)] gap-5 items-stretch min-w-0 ${
                 apiOnline === false
-                  ? "lg:h-[calc(100vh-220px)]"
-                  : "lg:h-[calc(100vh-134px)]"
+                  ? "lg:h-[calc(100vh-212px)]"
+                  : "lg:h-[calc(100vh-124px)]"
               } lg:min-h-[340px]`}
             >
               <PageViewer

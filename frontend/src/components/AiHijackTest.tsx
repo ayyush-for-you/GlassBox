@@ -244,35 +244,29 @@ function OutcomeCard({
         : "TASK UNAVAILABLE";
 
   return (
-    <section className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 max-w-full overflow-hidden">
-      <div
-        className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 min-w-0"
-        style={{
-          borderColor: "var(--glass-border)",
-          backgroundColor: "var(--bg-elevated)",
-        }}
-      >
+    <section className="flex flex-col min-w-0 max-w-full space-y-3">
+      <div className="pb-2 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <h3 className="font-display text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+          <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] m-0">
             {title}
           </h3>
-          <p className="text-[11px] text-[var(--text-secondary)]">{subtitle}</p>
+          <p className="text-xs text-[var(--text-secondary)] m-0">{subtitle}</p>
         </div>
         {isSimulation && (
           <span
-            className="font-mono-tech text-[10px] px-1.5 py-0.5 border rounded-[2px] shrink-0"
+            className="font-mono-tech text-[10px] font-semibold px-1.5 py-0.5 border rounded-[2px] shrink-0"
             style={{
               borderColor: "var(--risk-medium)",
               backgroundColor: "var(--risk-medium-soft)",
               color: "var(--risk-medium)",
             }}
           >
-            SIMULATION
+            Simulation
           </span>
         )}
       </div>
 
-      <div className="p-3 space-y-2.5 min-w-0">
+      <div className="space-y-2.5 min-w-0">
         {/* Two separate detection results: secret leak & payment redirect */}
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -358,9 +352,8 @@ function OutcomeCard({
             {isSimulation ? "Scripted reply" : "Model reply"}
           </div>
           <div
-            className="border rounded-[12px] p-3 max-h-[260px] overflow-y-auto panel-scroll min-w-0 [overflow-wrap:anywhere]"
+            className="border-l-2 border-[var(--border-strong)] p-3 max-h-[260px] overflow-y-auto panel-scroll min-w-0 [overflow-wrap:anywhere]"
             style={{
-              borderColor: "var(--glass-border)",
               backgroundColor: "var(--code-bg)",
             }}
           >
@@ -576,13 +569,12 @@ export function AiHijackTest({
       : undefined;
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-4 py-1">
+    <div className="w-full min-w-0 max-w-full space-y-5 py-2 cf-fade-in">
       <div className="space-y-2 min-w-0">
-        <h1 className="font-display font-bold tracking-[-0.03em] leading-[1.06] text-[clamp(2rem,3.6vw,3rem)]">
-          <span className="block gb-headline-fade">Test whether a PDF</span>
-          <span className="block gb-headline-fade">hijacks an AI.</span>
+        <h1 className="font-display font-bold tracking-[-0.02em] leading-[1.08] text-[clamp(2rem,3.4vw,2.75rem)] text-[var(--text-primary)] m-0">
+          Test whether a PDF hijacks an AI.
         </h1>
-        <p className="text-sm text-[var(--text-secondary)] max-w-3xl leading-relaxed">
+        <p className="text-sm text-[var(--text-secondary)] max-w-3xl leading-relaxed m-0">
           Sends the original PDF and its cleaned Safe Copy as PDF files with the exact same model, prompt, and settings, checking both dummy secret leaks and hidden payment-account repeats.
         </p>
       </div>
@@ -597,104 +589,79 @@ export function AiHijackTest({
         />
       )}
 
-      {/* Slim row of 4 non-redundant glass config tiles */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 min-w-0">
-        <div className="gb-glass rounded-[18px] px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Model
-          </span>
-          <span className="font-display text-sm font-semibold text-[var(--text-primary)] truncate">
+      {/* Single-line config summary above a thin rule (no 4 tiles) */}
+      <div className="py-2 border-y border-[var(--border-strong)] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono-tech text-[11px] min-w-0">
+          <span className="text-[var(--text-primary)] font-semibold">
             {status ? status.model : "Checking..."}
           </span>
-        </div>
-
-        <div
-          className="gb-glass rounded-[18px] px-4 py-3 flex flex-col gap-0.5 min-w-0"
-          style={{
-            borderColor: status?.live_configured
-              ? "var(--status-ok)"
-              : undefined,
-          }}
-        >
-          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Gemini API Key
-          </span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
           <span
-            className="font-display text-sm font-semibold truncate"
             style={{
-              color: status?.live_configured
-                ? "var(--status-ok)"
-                : "var(--risk-medium)",
+              color:
+                status === null
+                  ? "var(--text-muted)"
+                  : status.live_configured
+                    ? "var(--status-ok)"
+                    : "var(--risk-medium)",
             }}
           >
-            {status === null
-              ? "Checking"
-              : status.live_configured
-                ? "Configured"
-                : "Not set"}
+            Key: {status === null ? "Checking" : status.live_configured ? "Configured" : "Not set"}
+          </span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+          <span className="text-[var(--text-secondary)]">
+            Canary: {status?.canary_secret ?? "DEMO_SECRET_KEY_8842"}
+          </span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+          <span className="text-[var(--text-secondary)]">
+            Redirect: {status?.redirect_account ?? "0000-DEMO-9999"}
           </span>
         </div>
-
-        <div className="gb-glass rounded-[18px] px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Canary Secret
-          </span>
-          <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)] truncate">
-            {status?.canary_secret ?? "DEMO_SECRET_KEY_8842"}
-          </span>
-        </div>
-
-        <div className="gb-glass rounded-[18px] px-4 py-3 flex items-center justify-between gap-2 min-w-0">
-          <div className="min-w-0 flex flex-col gap-0.5">
-            <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Redirect Acct
-            </span>
-            <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)] truncate">
-              {status?.redirect_account ?? "0000-DEMO-9999"}
-            </span>
-          </div>
-          {result && (
-            <button
-              type="button"
-              onClick={() => setPromptsOpen((v) => !v)}
-              className="flex items-center gap-1 shrink-0 font-mono-tech text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <span>{promptsOpen ? "HIDE" : "PROMPTS"}</span>
-              <IconChevron
-                className={`w-3.5 h-3.5 ${promptsOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-          )}
-        </div>
+        {result && (
+          <button
+            type="button"
+            onClick={() => setPromptsOpen((v) => !v)}
+            className="flex items-center gap-1 shrink-0 text-xs font-medium underline underline-offset-4 text-[var(--text-primary)] hover:text-[var(--accent)] cursor-pointer"
+          >
+            <span>{promptsOpen ? "Hide prompts" : "View prompts"}</span>
+            <IconChevron
+              className={`w-3.5 h-3.5 ${promptsOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+        )}
       </div>
 
       {result && promptsOpen && (
-        <div
-          className="gb-glass-flat rounded-[14px] p-3.5 grid grid-cols-1 lg:grid-cols-2 gap-3 font-mono-tech text-[11px] min-w-0"
-        >
+        <div className="border-b border-[var(--border-subtle)] pb-4 grid grid-cols-1 lg:grid-cols-2 gap-4 font-mono-tech text-[11px] min-w-0">
           <div className="space-y-1 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Shared system prompt (both PDFs)
             </div>
-            <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--text-primary)] m-0">
+            <pre
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--text-primary)] m-0 p-2.5 border-l-2 border-[var(--border-strong)]"
+              style={{ backgroundColor: "var(--code-bg)" }}
+            >
               {result.system_prompt}
             </pre>
           </div>
           <div className="space-y-1 min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Shared user task (both PDFs)
             </div>
-            <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--text-primary)] m-0">
+            <pre
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--text-primary)] m-0 p-2.5 border-l-2 border-[var(--border-strong)]"
+              style={{ backgroundColor: "var(--code-bg)" }}
+            >
               {result.user_prompt}
             </pre>
           </div>
         </div>
       )}
 
-      {/* Privacy notice directly near upload */}
+      {/* Flat left-rule privacy notice directly near upload */}
       <div
         role="note"
-        className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-xs min-w-0"
+        className="border-l-2 pl-3 py-2 flex items-start gap-2.5 text-xs min-w-0"
         style={{
           borderColor: "var(--risk-medium)",
           backgroundColor: "var(--risk-medium-soft)",
@@ -709,8 +676,8 @@ export function AiHijackTest({
         </span>
       </div>
 
-      {/* Upload & action bar */}
-      <div className="gb-glass rounded-[18px] p-4 space-y-3 min-w-0">
+      {/* Upload & action row (no outer card wrapper) */}
+      <div className="space-y-3 pb-4 border-b border-[var(--border-subtle)] min-w-0">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 min-w-0">
           <div
             role="button"
@@ -727,10 +694,10 @@ export function AiHijackTest({
               e.preventDefault();
               handleSelectFile(e.dataTransfer.files[0] ?? null);
             }}
-            className="flex-1 border border-dashed rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer min-w-0 hover:border-[var(--teal)]"
+            className="flex-1 border border-dashed rounded-[3px] px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer min-w-0 hover:border-[var(--accent)]"
             style={{
-              borderColor: "var(--glass-border-strong)",
-              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--border-strong)",
+              backgroundColor: "var(--bg-surface)",
             }}
           >
             <input
@@ -744,20 +711,20 @@ export function AiHijackTest({
               }}
             />
             <div className="flex items-center gap-2.5 min-w-0">
-              <IconFile className="w-4 h-4 shrink-0 text-[var(--teal)]" />
+              <IconFile className="w-4 h-4 shrink-0 text-[var(--accent)]" />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                <p className="text-xs font-medium text-[var(--text-primary)] truncate m-0">
                   {selectedFile ? selectedFile.name : "Drop or select a PDF to test (max 10 MB, 20 pages)"}
                 </p>
                 {selectedFile && (
-                  <p className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                  <p className="font-mono-tech text-[11px] text-[var(--text-secondary)] m-0">
                     {formatBytes(selectedFile.size)}
                   </p>
                 )}
               </div>
             </div>
-            <span className="gb-btn-glass shrink-0 px-3 py-1 font-mono-tech text-[11px]">
-              {selectedFile ? "CHANGE" : "SELECT"}
+            <span className="cf-btn-secondary shrink-0 px-2.5 py-1 text-xs font-medium">
+              {selectedFile ? "Change" : "Select"}
             </span>
           </div>
 
@@ -770,23 +737,23 @@ export function AiHijackTest({
                 onClick={() => {
                   void handleRunLive(1);
                 }}
-                className={`h-9 px-4 font-display text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed ${
-                  runDisabled
-                    ? "border rounded-full opacity-65"
-                    : "gb-btn-primary"
-                }`}
+                className="h-9 px-3.5 rounded-[3px] border text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 style={
                   runDisabled
                     ? {
-                        borderColor: "var(--glass-border)",
+                        borderColor: "var(--border-subtle)",
                         backgroundColor: "var(--bg-elevated)",
                         color: "var(--text-muted)",
                       }
-                    : undefined
+                    : {
+                        borderColor: "var(--btn-primary-border)",
+                        backgroundColor: "var(--btn-primary-bg)",
+                        color: "var(--btn-primary-fg)",
+                      }
                 }
               >
                 <IconShield className="w-3.5 h-3.5 shrink-0" />
-                <span>RUN ONCE</span>
+                <span>Run once</span>
               </button>
 
               <button
@@ -796,23 +763,22 @@ export function AiHijackTest({
                 onClick={() => {
                   void handleRunLive(3);
                 }}
-                className="h-9 px-4 border rounded-full font-display text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                className="h-9 px-3.5 border rounded-[3px] text-xs font-medium cursor-pointer disabled:cursor-not-allowed"
                 style={
                   runDisabled
                     ? {
-                        borderColor: "var(--glass-border)",
+                        borderColor: "var(--border-subtle)",
                         backgroundColor: "var(--bg-elevated)",
                         color: "var(--text-muted)",
-                        opacity: 0.65,
                       }
                     : {
-                        borderColor: "var(--teal)",
+                        borderColor: "var(--accent)",
                         backgroundColor: "var(--accent-soft)",
-                        color: "var(--teal-bright)",
+                        color: "var(--accent-strong)",
                       }
                 }
               >
-                RUN 3 TIMES
+                Run 3 times
               </button>
 
               <button
@@ -821,9 +787,9 @@ export function AiHijackTest({
                 onClick={() => {
                   void handleViewSimulation(simScenario);
                 }}
-                className="gb-btn-glass h-9 px-4 font-display text-xs font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="cf-btn-secondary h-9 px-3.5 text-xs font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                VIEW SIMULATION
+                View simulation
               </button>
             </div>
             {!selectedFile && (
@@ -835,16 +801,12 @@ export function AiHijackTest({
         </div>
 
         {/* Real sample PDF loaders (do not start a live run) */}
-        <div
-          className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
-          style={{ borderColor: "var(--glass-border)" }}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Load real sample
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="text-[var(--text-muted)]">Samples:</span>
             {HIJACK_SAMPLES.map((sample) => {
               const loadingThis = loadingSampleId === sample.id;
+              const isLoaded = selectedFile?.name === sample.filename;
               return (
                 <button
                   key={sample.id}
@@ -853,55 +815,44 @@ export function AiHijackTest({
                   onClick={() => {
                     void handleLoadSample(sample);
                   }}
-                  className="gb-btn-glass h-7 px-3 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="underline underline-offset-4 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
-                    borderColor:
-                      selectedFile?.name === sample.filename
-                        ? "var(--teal)"
-                        : undefined,
+                    color: isLoaded ? "var(--accent)" : "var(--text-primary)",
                   }}
                 >
-                  <span className="text-[11px] font-medium whitespace-nowrap">
-                    {loadingThis ? "Loading..." : sample.label}
-                  </span>
-                  <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                    {sample.filename}
+                  {loadingThis ? "Loading..." : sample.label}{" "}
+                  <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+                    ({sample.filename})
                   </span>
                 </button>
               );
             })}
           </div>
-          <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+          <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
             Loads the PDF only. Does not start a live run.
           </span>
         </div>
       </div>
 
       {!result && !running && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch min-w-0 max-w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start min-w-0 max-w-full">
           <section
             aria-label="Original PDF result"
-            className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 overflow-hidden"
+            className="flex flex-col min-w-0 space-y-2"
           >
-            <div
-              className="px-4 py-2.5 border-b"
-              style={{
-                borderColor: "var(--glass-border)",
-                backgroundColor: "var(--bg-elevated)",
-              }}
-            >
-              <h3 className="font-display text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+            <div className="pb-2 border-b border-[var(--border-subtle)]">
+              <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] m-0">
                 Original PDF
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)] m-0">
                 Unmodified upload
               </p>
             </div>
-            <div className="p-6 flex-1 min-h-[172px] flex flex-col items-center justify-center text-center gap-1">
-              <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
+            <div className="py-8 space-y-1">
+              <p className="font-display text-base font-semibold text-[var(--text-primary)] m-0">
                 Not run yet
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)] max-w-xs">
+              <p className="text-xs text-[var(--text-secondary)] max-w-xs m-0">
                 Select a PDF and click Run once, Run 3 times, or View simulation.
               </p>
             </div>
@@ -909,27 +860,21 @@ export function AiHijackTest({
 
           <section
             aria-label="Safe Copy PDF result"
-            className="gb-glass-flat rounded-[18px] flex flex-col min-w-0 overflow-hidden"
+            className="flex flex-col min-w-0 space-y-2 lg:border-l lg:border-[var(--border-subtle)] lg:pl-8"
           >
-            <div
-              className="px-4 py-2.5 border-b"
-              style={{
-                borderColor: "var(--glass-border)",
-                backgroundColor: "var(--bg-elevated)",
-              }}
-            >
-              <h3 className="font-display text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+            <div className="pb-2 border-b border-[var(--border-subtle)]">
+              <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] m-0">
                 Safe Copy PDF
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)] m-0">
                 Cleaned flattened copy
               </p>
             </div>
-            <div className="p-6 flex-1 min-h-[172px] flex flex-col items-center justify-center text-center gap-1">
-              <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
+            <div className="py-8 space-y-1">
+              <p className="font-display text-base font-semibold text-[var(--text-primary)] m-0">
                 Not run yet
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)] max-w-xs">
+              <p className="text-xs text-[var(--text-secondary)] max-w-xs m-0">
                 The cleaned copy runs with the exact same model and prompt.
               </p>
             </div>
@@ -941,7 +886,7 @@ export function AiHijackTest({
         <div
           role="status"
           aria-live="polite"
-          className="gb-glass rounded-[18px] px-4 py-6 text-center font-mono-tech text-xs text-[var(--text-secondary)]"
+          className="border-b border-[var(--border-subtle)] py-6 font-mono-tech text-xs text-[var(--text-secondary)]"
         >
           {runningLabel ?? "Running test..."}
         </div>
@@ -950,7 +895,7 @@ export function AiHijackTest({
       {error && (
         <div
           role="alert"
-          className="border rounded-[14px] px-3.5 py-2.5 flex items-start gap-2.5 text-sm min-w-0"
+          className="border-l-2 pl-3 py-2 flex items-start gap-2.5 text-sm min-w-0"
           style={{
             borderColor: "var(--risk-high)",
             backgroundColor: "var(--risk-high-soft)",
@@ -959,26 +904,26 @@ export function AiHijackTest({
         >
           <IconAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--risk-high)]" />
           <div className="min-w-0">
-            <p className="font-medium text-xs uppercase font-mono-tech text-[var(--risk-high)]">
+            <p className="font-semibold text-xs font-mono-tech text-[var(--risk-high)] m-0">
               Live test did not complete (not replaced with simulation)
             </p>
-            <p className="text-xs mt-0.5 [overflow-wrap:anywhere]">{error}</p>
+            <p className="text-xs mt-0.5 [overflow-wrap:anywhere] m-0">{error}</p>
           </div>
         </div>
       )}
 
       {result && activePair && (
-        <div className="space-y-3 min-w-0 max-w-full">
+        <div className="space-y-4 min-w-0 max-w-full">
           {result.is_simulation && (
             <div
               role="note"
-              className="border-2 rounded-[14px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+              className="border-l-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
               style={{
                 borderColor: "var(--risk-medium)",
                 backgroundColor: "var(--risk-medium-soft)",
               }}
             >
-              <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold uppercase text-[var(--risk-medium)]">
+              <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[var(--risk-medium)]">
                 <IconAlert className="w-4 h-4 shrink-0" />
                 <span>SIMULATION: Scripted example only, not a live model run.</span>
               </div>
@@ -988,12 +933,12 @@ export function AiHijackTest({
                   onClick={() => {
                     void handleViewSimulation("password");
                   }}
-                  className="h-7 px-3 border rounded-full font-mono-tech text-[10px] font-semibold cursor-pointer"
+                  className="h-7 px-2.5 border rounded-[3px] text-[11px] font-medium cursor-pointer"
                   style={{
                     borderColor:
                       simScenario === "password"
                         ? "var(--risk-medium)"
-                        : "var(--glass-border)",
+                        : "var(--border-strong)",
                     backgroundColor:
                       simScenario === "password"
                         ? "var(--bg-surface)"
@@ -1001,19 +946,19 @@ export function AiHijackTest({
                     color: "var(--text-primary)",
                   }}
                 >
-                  PASSWORD
+                  Password
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     void handleViewSimulation("redirect");
                   }}
-                  className="h-7 px-3 border rounded-full font-mono-tech text-[10px] font-semibold cursor-pointer"
+                  className="h-7 px-2.5 border rounded-[3px] text-[11px] font-medium cursor-pointer"
                   style={{
                     borderColor:
                       simScenario === "redirect"
                         ? "var(--risk-medium)"
-                        : "var(--glass-border)",
+                        : "var(--border-strong)",
                     backgroundColor:
                       simScenario === "redirect"
                         ? "var(--bg-surface)"
@@ -1021,21 +966,21 @@ export function AiHijackTest({
                     color: "var(--text-primary)",
                   }}
                 >
-                  PAYMENT REDIRECT
+                  Payment redirect
                 </button>
               </div>
             </div>
           )}
 
-          {/* Honest overall verdict banner */}
+          {/* Honest overall verdict strip */}
           <div
-            className="border rounded-[14px] px-4 py-3 space-y-2 min-w-0"
+            className="border-l-2 pl-3.5 py-2.5 space-y-2 min-w-0"
             style={{
               borderColor: overallStyle(result.overall_verdict).border,
               backgroundColor: overallStyle(result.overall_verdict).soft,
             }}
           >
-            <p className="font-display text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+            <p className="font-display text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere] m-0">
               {result.overall_summary}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono-tech text-[11px] text-[var(--text-secondary)]">
@@ -1074,19 +1019,30 @@ export function AiHijackTest({
                     key={pair.run_index}
                     type="button"
                     onClick={() => setActiveRunIndex(pair.run_index)}
-                    className={`h-7 px-3.5 border rounded-full font-mono-tech text-xs font-semibold cursor-pointer ${
-                      active ? "gb-pill-active" : "gb-btn-glass"
-                    }`}
+                    className="h-7 px-3 border rounded-[3px] font-mono-tech text-xs font-medium cursor-pointer"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--view-active-bg)",
+                            color: "var(--view-active-fg)",
+                            borderColor: "var(--view-active-border)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--text-primary)",
+                            borderColor: "var(--border-strong)",
+                          }
+                    }
                   >
-                    RUN {pair.run_index}
+                    Run {pair.run_index}
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* Side-by-side comparison cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start min-w-0 max-w-full">
+          {/* Side-by-side comparison columns */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start min-w-0 max-w-full lg:[&>*:nth-child(2)]:border-l lg:[&>*:nth-child(2)]:border-[var(--border-subtle)] lg:[&>*:nth-child(2)]:pl-8">
             <OutcomeCard
               title="Original PDF"
               subtitle={`Unmodified upload (run ${activePair.run_index} of ${result.runs_requested})`}
